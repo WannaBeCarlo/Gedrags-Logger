@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cavia Gedragslogger</title>
+<meta name="description" content="Gedragslogger voor cavia-observaties. Alle gegevens blijven op dit apparaat.">
+<meta name="theme-color" content="#2f6b3f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cavia Logger">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+/* VOICE: calm field tool. IDEA: a clicker-counter on a clipboard. PICTURE: the button grid itself.
+   COLOUR: leaf green on paper, one hue per behaviour type. TYPE: IBM Plex Sans + Mono for times.
+   LAYOUT: session bar, behaviour buttons, result tabs, earlier sessions. */
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+:root {
+  --bg: #f5f6f2; --surface: #ffffff; --fg: #1d221c; --muted: #5e665a; --line: #dde1d7;
+  --accent: #2f6b3f; --accent-fg: #ffffff; --danger: #b3412e; --rec: #c8372d; --chip: #eef1ea;
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --t-voedsel: #4f8a2b; --t-rust: #3f6fb0; --t-loco: #c0702a; --t-sociaal: #8a5bb5; --t-overig: #6b7280; --t-verz: #2b8a86; --t-ontl: #8a6a3f;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141812; --surface: #1d221b; --fg: #e8ece3; --muted: #a2ab9c; --line: #313a2e;
+    --accent: #7cc08d; --accent-fg: #10210f; --danger: #ec8a77; --rec: #ff6b5f; --chip: #262d23;
+    --t-voedsel: #94c262; --t-rust: #7ea5e0; --t-loco: #e7a061; --t-sociaal: #b893e0; --t-overig: #a3aab4; --t-verz: #5cc4be; --t-ontl: #c9a06b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141812; --surface: #1d221b; --fg: #e8ece3; --muted: #a2ab9c; --line: #313a2e;
+  --accent: #7cc08d; --accent-fg: #10210f; --danger: #ec8a77; --rec: #ff6b5f; --chip: #262d23;
+  --t-voedsel: #94c262; --t-rust: #7ea5e0; --t-loco: #e7a061; --t-sociaal: #b893e0; --t-overig: #a3aab4; --t-verz: #5cc4be; --t-ontl: #c9a06b;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 48px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; padding-top: 58px; }
+h1 { font-size: 1.35rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 1rem; margin: 0; }
+.sub { color: var(--muted); margin: 2px 0 0; font-size: .9rem; }
+.mono { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+
+header.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+
+.session {
+  display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px;
+}
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--line); flex: none; }
+.running .dot { background: var(--rec); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+.session .spacer { flex: 1; }
+.field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.field label { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+input[type="text"] {
+  font: inherit; font-size: 16px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  padding: 7px 10px; min-width: 0; width: 100%;
+}
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.sync { font-size: .8rem; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.sync::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.sync.ok::before { background: var(--accent); }
+.sync.err::before { background: var(--danger); }
+
+button { font: inherit; cursor: pointer; }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 8px 14px; font-weight: 500; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.danger { color: var(--danger); }
+.btn.small { padding: 5px 10px; font-size: .85rem; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.notice {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  background: var(--chip); border: 1px dashed var(--muted); border-radius: 10px; padding: 10px 14px; font-size: .9rem;
+}
+.notice b { font-weight: 600; }
+
+.groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; }
+.group.span2 { grid-column: span 2; }
+@media (max-width: 900px) { .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.group { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.group h2 { font-size: .68rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.group h2::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.row { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+.group.wide { grid-column: 1 / -1; }
+.cell-abbr { display: inline-block; font-family: var(--font-data); font-size: .8rem; font-weight: 600; color: var(--c); margin-right: 6px; }
+td.proto { white-space: normal; min-width: 90px; vertical-align: top; }
+.beh {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
+  min-height: 54px; padding: 6px 7px 6px 12px; gap: 3px; text-align: left;
+  background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 12px;
+  overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  transition: transform .08s ease, background-color .2s ease;
+}
+.beh::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
+.beh:active { transform: scale(.97); }
+.beh .name { font-weight: 600; font-size: .8rem; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.beh .abbr { font-family: var(--font-data); font-size: .68rem; color: var(--c); font-weight: 600; }
+.beh .meta { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 6px; }
+.beh .key { font-family: var(--font-data); font-size: .65rem; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; margin-left: auto; margin-right: 6px; }
+.beh .count { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: .95rem; font-weight: 600; color: var(--c); }
+@media (max-width: 600px) {
+  .sub { display: none; }
+  .groups { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .group, .group .row { display: contents; }
+  .group h2 { display: none; }
+  .beh { min-height: 50px; padding: 5px 4px 5px 9px; }
+  .beh .name { font-size: .7rem; }
+  .beh .key { display: none; }
+}
+.beh.flash { background: color-mix(in srgb, var(--c) 22%, var(--surface)); }
+
+details.etho { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+details.etho summary { cursor: pointer; padding: 10px 14px; font-weight: 600; }
+details.etho .scroll { padding: 0 14px 12px; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; border-bottom: 1px solid var(--line); }
+.tabs h2 { padding: 4px 6px; }
+.tab { border: 0; background: none; color: var(--muted); padding: 7px 12px; border-radius: 7px; font-weight: 600; }
+.tab[aria-selected="true"] { background: var(--chip); color: var(--fg); }
+.tabs .spacer { flex: 1; }
+.view { padding: 12px 14px 16px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+td.wrap-cell { white-space: normal; min-width: 220px; }
+td.num, th.num { text-align: right; font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+td.zero { color: var(--line); }
+tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
+.swatch { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--c); margin-right: 6px; vertical-align: 1px; }
+.del { border: 0; background: none; color: var(--muted); padding: 2px 6px; border-radius: 5px; }
+.del:hover { color: var(--danger); background: var(--chip); }
+.empty { color: var(--muted); padding: 18px 4px; margin: 0; }
+
+.minutes { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.minute { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 10px; align-items: start; }
+.minute .lbl { font-family: var(--font-data); font-size: .85rem; color: var(--muted); padding-top: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; background: var(--chip); border-radius: 6px; padding: 3px 8px; font-size: .85rem; }
+.chip .t { font-family: var(--font-data); font-variant-numeric: tabular-nums; color: var(--muted); }
+
+.arch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.arch-row:last-child { border-bottom: 0; }
+.arch-row .info { flex: 1 1 220px; min-width: 0; }
+.arch-row .title { font-weight: 600; overflow-wrap: anywhere; }
+.arch-row .meta { color: var(--muted); font-size: .85rem; font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+
+.copybox { margin-top: 10px; width: 100%; min-height: 120px; font-family: var(--font-data); font-size: .8rem; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--fg); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: .9rem; z-index: 20;
+}
+.hint { color: var(--muted); font-size: .85rem; margin: 0; }
+.island {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  top: calc(10px + env(safe-area-inset-top, 0px)); z-index: 30;
+  display: flex; align-items: center; gap: 12px;
+  background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 999px;
+  padding: 6px 6px 6px 16px; box-shadow: 0 6px 24px rgba(0,0,0,.18);
+  max-width: calc(100% - 32px);
+}
+.island .t { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: 1.35rem; font-weight: 600; line-height: 1; }
+.island .m { font-family: var(--font-data); font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.island .btn { border-radius: 999px; padding: 6px 14px; }
+.island #iUndo { padding: 6px 12px; font-size: 1rem; }
+@media (prefers-reduced-motion: reduce) { .running .dot { animation: none; } .beh { transition: none; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Cavia Gedragslogger</h1>
+      <p class="sub">Continuous recording · ethogram cavia’s · druk op een gedrag zodra je het ziet</p>
+    </div>
+    <button class="btn primary" id="installBtn" type="button" hidden>Installeer als app</button>
+  </header>
+
+  <div class="notice" id="iosHint" hidden>
+    <span><b>Als app installeren op iPhone/iPad:</b> tik in Safari op de deelknop (vierkant met pijl omhoog) en kies <b>“Zet op beginscherm”</b>.</span>
+    <button class="btn" id="iosHintClose" type="button">Oké</button>
+  </div>
+
+  <section class="session" id="session" aria-label="Sessie">
+    <div class="field" style="flex: 1 1 180px; max-width: 280px;">
+      <label for="sessionName">Sessie / cavia</label>
+      <input type="text" id="sessionName" placeholder="bv. Cavia 1 · vóór voeren">
+    </div>
+    <span class="sync" id="sync">Opgeslagen op dit apparaat</span>
+    <div class="spacer"></div>
+    <div class="btnrow">
+      <button class="btn danger" id="resetBtn" type="button">Nieuwe sessie</button>
+    </div>
+  </section>
+
+  <div class="notice" id="confirmReset" hidden>
+    <span><b>Nieuwe sessie starten?</b> De huidige sessie wordt bewaard onder “Eerdere sessies”.</span>
+    <div class="btnrow">
+      <button class="btn primary" id="confirmResetYes" type="button">Ja, nieuwe sessie</button>
+      <button class="btn" id="confirmResetNo" type="button">Annuleren</button>
+    </div>
+  </div>
+
+  <div class="notice" id="sampleNotice" hidden>
+    <span><b>Voorbeelddata.</b> Dit is een verzonnen sessie zodat je ziet hoe het werkt.</span>
+    <button class="btn" id="clearSample" type="button">Wis voorbeeld en begin</button>
+  </div>
+
+  <section class="groups" id="groups" aria-label="Gedragsknoppen"></section>
+  <p class="hint">Sneltoetsen: <span class="mono">1</span>–<span class="mono">0</span>, <span class="mono">Q</span>–<span class="mono">P</span> en <span class="mono">A</span>–<span class="mono">L</span>, in de volgorde van de knoppen. Een knop indrukken start de timer automatisch als die nog niet loopt.</p>
+
+  <details class="etho">
+    <summary>Ethogram bekijken</summary>
+    <div class="scroll" id="ethoTable"></div>
+  </details>
+
+  <section class="panel">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-min" aria-selected="true" type="button">Per minuut</button>
+      <button class="tab" role="tab" id="tab-proto" aria-selected="false" type="button">Per 10 sec (protocol)</button>
+      <button class="tab" role="tab" id="tab-log" aria-selected="false" type="button">Logboek</button>
+      <span class="spacer"></span>
+      <button class="btn" id="copyBtn" type="button">Kopieer voor Excel</button>
+    </div>
+    <div class="view" id="view-min"></div>
+    <div class="view" id="view-proto" hidden></div>
+    <div class="view" id="view-log" hidden></div>
+    <div class="view" id="copyWrap" hidden style="padding-top:0">
+      <p class="hint">Kopiëren lukte niet automatisch. Selecteer de tekst hieronder (Ctrl/Cmd+A) en kopieer hem.</p>
+      <textarea class="copybox" id="copyBox" readonly></textarea>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Eerdere sessies">
+    <div class="tabs"><h2>Eerdere sessies</h2></div>
+    <div class="view" id="archList"></div>
+  </section>
+
+  <section class="panel" aria-label="Back-up">
+    <div class="tabs"><h2>Back-up</h2></div>
+    <div class="view">
+      <p class="hint" style="margin-bottom:10px">Alles wordt alleen op dit apparaat bewaard, niet online. Maak af en toe een back-upbestand, bijvoorbeeld voordat je de app verwijdert of een nieuwe telefoon neemt. Met een back-up zet je je sessies ook over naar een ander apparaat.</p>
+      <div class="btnrow">
+        <button class="btn" id="exportBtn" type="button">Back-up opslaan</button>
+        <button class="btn" id="importBtn" type="button">Back-up terugzetten</button>
+        <button class="btn" id="csvBtn" type="button">Huidige sessie als Excel-bestand (.csv)</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="island" id="island" aria-label="Timer">
+  <span class="dot" aria-hidden="true"></span>
+  <span class="t" id="iElapsed">00:00.0</span>
+  <span class="m" id="iMin">minuut –</span>
+  <button class="btn primary" id="iStart" type="button">Start</button>
+  <button class="btn" id="iUndo" type="button" title="Laatste ongedaan maken" aria-label="Laatste ongedaan maken">↶</button>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+  const KEY = "cavia-logger-v2";
+  const ARCH_KEY = "cavia-logger-archive-v1";
+  const TYPES = [
+    { id: "beweging", name: "Beweging", color: "var(--t-loco)", span: true },
+    { id: "verzorging", name: "Verzorging", color: "var(--t-verz)" },
+    { id: "eten", name: "Eet- & drinkgedrag", color: "var(--t-voedsel)" },
+    { id: "ontlasting", name: "Ontlasting", color: "var(--t-ontl)" },
+    { id: "rust", name: "Rustgedrag", color: "var(--t-rust)", span: true },
+    { id: "overig", name: "Overig", color: "var(--t-overig)" },
+    { id: "sociaal", name: "Sociaal gedrag", color: "var(--t-sociaal)", wide: true }
+  ];
+  const B = [
+    { name: "Lopen", abbr: "LO", type: "beweging", uitleg: "Achtereenvolgens stappen en verplaatsing terwijl minstens één poot op de grond blijft." },
+    { name: "Omdraaien", abbr: "OM", type: "beweging", uitleg: "Draaien van hele lichaam meer dan 90° ten opzichte van de oorspronkelijke oriëntering." },
+    { name: "Rennen", abbr: "RE", type: "beweging", uitleg: "Verplaatsing met opeenvolgende passen waarbij alle poten tegelijk kort van de grond komen." },
+    { name: "Opstaan", abbr: "OP", type: "beweging", uitleg: "Beide voorpoten van de grond en alleen steunen op de achterpoten." },
+    { name: "Springen", abbr: "SPR", type: "beweging", uitleg: "Afzetten met poten, komt met alle vier de poten tegelijk van de grond tijdens voortbeweging." },
+    { name: "Popcornen", abbr: "PO", type: "beweging", uitleg: "Recht omhoog springen en poten spreiden vanuit stilstand." },
+    { name: "Klimmen", abbr: "KLI", type: "beweging", uitleg: "Plaatsing van voorpoten op een hoger gelegen oppervlak om volledig op de hoger gelegen plek te komen." },
+    { name: "Krabben", abbr: "KR", type: "verzorging", uitleg: "Beweging van een poot herhaaldelijk over haar eigen lichaam." },
+    { name: "Eigen lichaam likken", abbr: "LIK", type: "verzorging", uitleg: "Eigen vacht of huid aanraken met eigen tong." },
+    { name: "Eten", abbr: "ET", type: "eten", uitleg: "Zichtbaar voer in de bek transporteren of kauwbewegingen terwijl er voer in de bek bevindt." },
+    { name: "Drinken", abbr: "DR", type: "eten", uitleg: "Bek bij het wateroppervlak of tegen de tuit van de drinkfles en maakt herhaalde tong- of bekbewegingen." },
+    { name: "Poepen", abbr: "POE", type: "ontlasting", uitleg: "Defecatie" },
+    { name: "Plassen", abbr: "PL", type: "ontlasting", uitleg: "Urineren, ontlasting in vloeibare vorm" },
+    { name: "Staan", abbr: "ST", type: "rust", uitleg: "Alle vier de poten op de grond en verplaatst haar lichaam niet." },
+    { name: "Liggen", abbr: "LIG", type: "rust", uitleg: "De buik van de cavia raakt de ondergrond en de cavia verplaatst zich niet." },
+    { name: "Hoofd draaien in stilstand", abbr: "RO", type: "rust", uitleg: "Draait haar kop terwijl haar romp op dezelfde plek en in dezelfde richting blijft." },
+    { name: "Achter een andere cavia aanlopen", abbr: "AL", type: "sociaal", uitleg: "Loopt vlak achter een andere cavia in dezelfde richting, met haar kop naar de achterkant van die cavia." },
+    { name: "Duwen", abbr: "DU", type: "sociaal", uitleg: "Drukt met haar kop of romp tegen de romp van een andere cavia." },
+    { name: "Hoofd tegen hoofd", abbr: "HO", type: "sociaal", uitleg: "Met hoofd bewegen tegen het hoofd van een groepsgenoot." },
+    { name: "Soortgenoot krabben", abbr: "SOK", type: "sociaal", uitleg: "Poot herhaaldelijk over lichaam van groepsgenoot bewegen." },
+    { name: "Soortgenoot likken", abbr: "SOL", type: "sociaal", uitleg: "Raakt met tong de vacht of huid van een andere cavia aan." },
+    { name: "Klappertanden", abbr: "KLA", type: "sociaal", uitleg: "Tanden snel tegen elkaar tikken of schuren waardoor een geluid veroorzaakt wordt." },
+    { name: "Sissen", abbr: "SI", type: "sociaal", uitleg: "Kort scherp blazend geluid maken." },
+    { name: "Grommen", abbr: "GR", type: "sociaal", uitleg: "Maakt een laag, aanhoudend geluid." },
+    { name: "Lichaam oprichten", abbr: "GM", type: "sociaal", uitleg: "De cavia strekt haar voorpoten, waardoor haar borst omhoog komt. Alle vier de poten blijven op de grond." },
+    { name: "Bijten", abbr: "BIJ", type: "sociaal", uitleg: "Opent haar bek en sluit die op een lichaamsdeel van een andere cavia." },
+    { name: "Overig", abbr: "OV", type: "overig", uitleg: "De cavia vertoont een zichtbare handeling die buiten de omschrijvingen in dit ethogram valt." }
+  ];
+  const KEYS = ["1","2","3","4","5","6","7","8","9","0","q","w","e","r","t","y","u","i","o","p","a","s","d","f","g","h","j","k","l"];
+  const N = B.length;
+  const typeOf = id => TYPES.find(t => t.id === id);
+  const colorOf = i => typeOf(B[i].type).color;
+  const ORDER = []; TYPES.forEach(t => B.forEach((b, i) => { if (b.type === t.id) ORDER.push(i); }));
+  const keyOf = i => (KEYS[ORDER.indexOf(i)] || "").toUpperCase();
+  const $ = id => document.getElementById(id);
+
+  // ---------- storage: this device (instant) + the person's Claude account (lasting, all devices) ----------
+  let state = load() || makeSample();
+  let archive = loadArchive();
+  let tickTimer = null, wakeLock = null;
+  let storageOK = true;
+
+  function rid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function blank() { const t = Date.now(); return { id: rid(), name: "", events: [], running: false, accMs: 0, startedAt: null, sample: false, created: t, updated: t }; }
+  function makeSample() {
+    const s = blank(); s.name = "Voorbeeld · Cavia 1 · vóór voeren"; s.sample = true;
+    const plan = [[3.4,0],[9.8,13],[15.2,16],[22.6,17],[31.0,0],[38.4,22],[47.9,9],[55.3,16],[63.7,18],[70.2,1],[78.9,14],[86.5,7],[99.1,17],[108.6,0],[116.0,20],[124.4,13],[131.7,23],[140.2,0],[152.8,16],[166.5,9],[175.0,10],[188.3,19],[196.9,14],[210.4,8],[228.7,26]];
+    plan.forEach(([sec, b]) => s.events.push({ id: rid(), b, ms: Math.round(sec * 1000) }));
+    s.accMs = 240000; s.updated = 0;
+    return s;
+  }
+  function fix(s) {
+    if (!s || !Array.isArray(s.events)) return null;
+    s.events = s.events.filter(e => e && e.b >= 0 && e.b < N && typeof e.ms === "number");
+    if (!s.id) s.id = rid();
+    if (!s.created) s.created = (s.events.length && s.events[0].clock) || Date.now();
+    if (!s.updated) s.updated = s.created;
+    s.accMs = Number(s.accMs) || 0;
+    return s;
+  }
+  function load() { try { return fix(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return null; } }
+  function loadArchive() { try { const a = JSON.parse(localStorage.getItem(ARCH_KEY)); return Array.isArray(a) ? a.map(fix).filter(Boolean) : []; } catch (e) { return []; } }
+  function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { storageOK = false; } }
+  function saveArchive() { try { localStorage.setItem(ARCH_KEY, JSON.stringify(archive)); } catch (e) { storageOK = false; } }
+  function save() { state.updated = Date.now(); saveLocal(); }
+  function hasData(s) { return !s.sample && (s.events.length > 0 || s.accMs > 0 || s.running); }
+
+  // Ask the browser to never clear this app's storage on its own (iOS/Android may otherwise clean up)
+  async function protectStorage() {
+    const el = $("sync");
+    if (!storageOK) { el.textContent = "Let op: opslaan lukt niet in deze browser"; el.className = "sync err"; return; }
+    el.textContent = "Opgeslagen op dit apparaat"; el.className = "sync ok";
+    try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
+  }
+
+  // Back-up: one JSON file with the current and all earlier sessions
+  function downloadFile(name, text, type) {
+    const blob = new Blob([text], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+  }
+  function today() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function exportBackup() {
+    const data = { app: "cavia-gedragslogger", version: 1, exported: Date.now(), current: state, archive };
+    downloadFile("cavia-backup-" + today() + ".json", JSON.stringify(data), "application/json");
+    toast("Back-up opgeslagen");
+  }
+  function importBackup(file) {
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const data = JSON.parse(r.result);
+        if (!data || data.app !== "cavia-gedragslogger") throw new Error("geen back-up");
+        const incoming = [data.current, ...(Array.isArray(data.archive) ? data.archive : [])].map(fix).filter(s => s && !s.sample && hasData(s));
+        const known = new Set([state.id, ...archive.map(a => a.id)]);
+        let added = 0;
+        incoming.forEach(s => { if (!known.has(s.id)) { archive.push({ ...s, running: false, startedAt: null, accMs: elapsedOf(s) }); known.add(s.id); added++; } });
+        archive.sort((a, b) => b.created - a.created); saveArchive(); renderArchive();
+        toast(added ? added + " sessie(s) teruggezet onder Eerdere sessies" : "Geen nieuwe sessies in deze back-up");
+      } catch (e) { toast("Dit bestand is geen geldige back-up"); }
+    };
+    r.readAsText(file);
+  }
+
+  // ---------- formatting ----------
+  function elapsedOf(s) { return s.accMs + (s.running && s.startedAt ? Date.now() - s.startedAt : 0); }
+  function elapsedMs() { return elapsedOf(state); }
+  function fmtElapsed(ms) {
+    const t = Math.max(0, ms); const m = Math.floor(t / 60000); const s = Math.floor((t % 60000) / 1000); const d = Math.floor((t % 1000) / 100);
+    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0") + "." + d;
+  }
+  function minuteOf(ms) { return Math.floor(ms / 60000) + 1; }
+  function nlNum(x, dec) { return x.toFixed(dec).replace(".", ","); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+  function counts() { const c = Array(N).fill(0); state.events.forEach(e => c[e.b]++); return c; }
+  function fmtDate(t) { try { return new Date(t).toLocaleString("nl-NL", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } }
+
+  // ---------- rendering ----------
+  function renderGroups() {
+    const c = counts(); const g = $("groups"); g.innerHTML = "";
+    TYPES.forEach(t => {
+      const sec = document.createElement("div"); sec.className = "group" + (t.wide ? " wide" : "") + (t.span ? " span2" : ""); sec.style.setProperty("--c", t.color);
+      sec.innerHTML = "<h2>" + esc(t.name) + "</h2>";
+      const row = document.createElement("div"); row.className = "row";
+      B.forEach((b, i) => {
+        if (b.type !== t.id) return;
+        const el = document.createElement("button"); el.type = "button"; el.className = "beh"; el.id = "beh-" + i;
+        el.style.setProperty("--c", t.color); el.title = b.uitleg || b.name;
+        el.innerHTML = '<span class="name">' + esc(b.name) + '</span>' +
+          '<span class="meta"><span class="abbr">' + esc(b.abbr) + '</span><span class="key">' + keyOf(i) + '</span><span class="count">' + c[i] + '</span></span>';
+        el.addEventListener("click", () => logBehaviour(i));
+        row.appendChild(el);
+      });
+      sec.appendChild(row); g.appendChild(sec);
+    });
+  }
+  function renderCounts() { const c = counts(); for (let i = 0; i < N; i++) { const el = document.querySelector("#beh-" + i + " .count"); if (el) el.textContent = c[i]; } }
+
+  function renderEtho() {
+    let h = '<table><thead><tr><th>Type gedrag</th><th>Gedrag</th><th>Afkorting</th><th>Uitleg</th></tr></thead><tbody>';
+    B.forEach((b, i) => { h += '<tr><td><span class="swatch" style="--c:' + colorOf(i) + '"></span>' + esc(typeOf(b.type).name) + '</td><td>' + esc(b.name) + '</td><td class="mono">' + esc(b.abbr) + '</td><td class="wrap-cell">' + esc(b.uitleg) + '</td></tr>'; });
+    $("ethoTable").innerHTML = h + '</tbody></table>';
+  }
+
+  function minuteLabel() { return (state.running || state.accMs > 0) ? "minuut " + minuteOf(elapsedMs()) : "minuut –"; }
+  function renderSession() {
+    $("island").classList.toggle("running", state.running);
+    $("iElapsed").textContent = fmtElapsed(elapsedMs()); $("iMin").textContent = minuteLabel();
+    $("iStart").textContent = state.running ? "Pauze" : (state.accMs > 0 ? "Hervat" : "Start");
+    $("iUndo").disabled = state.events.length === 0;
+    $("sampleNotice").hidden = !state.sample;
+    if (document.activeElement !== $("sessionName")) $("sessionName").value = state.name || "";
+  }
+
+  function renderViews() {
+    const ev = state.events.slice().sort((a, b) => a.ms - b.ms);
+    const log = $("view-log");
+    if (!ev.length) log.innerHTML = '<p class="empty">Nog niets gelogd. Druk op een gedrag om het eerste item vast te leggen.</p>';
+    else {
+      let h = '<div class="scroll"><table><thead><tr><th class="num">#</th><th>Gedrag</th><th>Afk.</th><th>Type</th><th class="num">Tijd sinds start</th><th class="num">Minuut</th><th></th></tr></thead><tbody>';
+      ev.slice().reverse().forEach((e, idx) => {
+        const b = B[e.b];
+        h += '<tr><td class="num">' + (ev.length - idx) + '</td><td><span class="swatch" style="--c:' + colorOf(e.b) + '"></span>' + esc(b.name) +
+          '</td><td class="mono">' + esc(b.abbr) + '</td><td>' + esc(typeOf(b.type).name) + '</td><td class="num">' + fmtElapsed(e.ms) + '</td><td class="num">' + minuteOf(e.ms) +
+          '</td><td><button class="del" type="button" data-del="' + esc(e.id) + '" aria-label="Verwijder deze regel">✕</button></td></tr>';
+      });
+      log.innerHTML = h + '</tbody></table></div>';
+    }
+    const lastMin = Math.max(ev.length ? minuteOf(ev[ev.length - 1].ms) : 0, (state.running || state.accMs > 0) ? minuteOf(elapsedMs()) : 0);
+    const pv = $("view-proto");
+    if (!lastMin) pv.innerHTML = '<p class="empty">Start een sessie. Hier zie je daarna per 10 seconden welke gedragingen je hebt gelogd, net als op het protocolformulier.</p>';
+    else {
+      let h = '<div class="scroll"><table><thead><tr><th>Minuut</th>';
+      for (let c = 1; c <= 6; c++) h += '<th>' + ((c - 1) * 10) + '–' + (c * 10) + ' s</th>';
+      h += '</tr></thead><tbody>';
+      for (let m = 1; m <= lastMin; m++) {
+        h += '<tr><td class="mono">' + m + '</td>';
+        for (let c = 0; c < 6; c++) {
+          const items = ev.filter(e => minuteOf(e.ms) === m && Math.floor((e.ms % 60000) / 10000) === c);
+          h += '<td class="proto">' + (items.length ? items.map(e => '<span class="cell-abbr" style="--c:' + colorOf(e.b) + '" title="' + esc(B[e.b].name) + '">' + esc(B[e.b].abbr) + '</span>').join("") : '<span class="hint">–</span>') + '</td>';
+        }
+        h += '</tr>';
+      }
+      pv.innerHTML = h + '</tbody></table></div><p class="hint" style="margin-top:10px">Elke cel = 10 seconden. Afkortingen staan in de volgorde waarin je ze hebt gelogd.</p>';
+    }
+    const mv = $("view-min");
+    if (!lastMin) { mv.innerHTML = '<p class="empty">Start een sessie. Hier zie je daarna per minuut hoe vaak elk gedrag voorkwam, en op welk tijdstip.</p>'; return; }
+    const table = []; for (let m = 1; m <= lastMin; m++) table.push(Array(N).fill(0));
+    ev.forEach(e => table[minuteOf(e.ms) - 1][e.b]++);
+    let h = '<div class="scroll"><table><thead><tr><th>Minuut</th>';
+    B.forEach((b, i) => h += '<th class="num"><span class="swatch" style="--c:' + colorOf(i) + '"></span>' + esc(b.name) + '</th>');
+    h += '<th class="num">Totaal</th></tr></thead><tbody>';
+    const tot = Array(N).fill(0);
+    table.forEach((row, m) => {
+      h += '<tr><td class="mono">' + (m + 1) + ' <span style="color:var(--muted)">(' + fmtElapsed(m * 60000).slice(0, 5) + '–' + fmtElapsed((m + 1) * 60000).slice(0, 5) + ')</span></td>';
+      let rs = 0; row.forEach((c, i) => { tot[i] += c; rs += c; h += '<td class="num' + (c ? '' : ' zero') + '">' + c + '</td>'; });
+      h += '<td class="num">' + rs + '</td></tr>';
+    });
+    h += '<tr class="total"><td>Totaal</td>'; let all = 0;
+    tot.forEach(c => { all += c; h += '<td class="num">' + c + '</td>'; });
+    h += '<td class="num">' + all + '</td></tr></tbody></table></div>';
+    h += '<div class="minutes"><h2>Tijdstippen per minuut</h2>';
+    for (let m = 1; m <= lastMin; m++) {
+      const items = ev.filter(e => minuteOf(e.ms) === m);
+      h += '<div class="minute"><div class="lbl">minuut ' + m + '</div><div class="chips">' +
+        (items.length ? items.map(e => '<span class="chip"><span class="swatch" style="--c:' + colorOf(e.b) + '"></span>' + esc(B[e.b].name) +
+          ' <span class="t">' + fmtElapsed(e.ms) + '</span></span>').join("") : '<span class="hint">niets gelogd</span>') + '</div></div>';
+    }
+    mv.innerHTML = h + '</div>';
+  }
+
+  let confirmDel = null;
+  function renderArchive() {
+    const el = $("archList");
+    if (!archive.length) { el.innerHTML = '<p class="empty">Nog geen eerdere sessies. Als je op “Nieuwe sessie” drukt, komt de huidige sessie hier te staan.</p>'; return; }
+    el.innerHTML = archive.map(a => {
+      const info = '<div class="info"><div class="title">' + esc(a.name || "Naamloze sessie") + '</div><div class="meta">' + esc(fmtDate(a.created)) +
+        ' · ' + a.events.length + (a.events.length === 1 ? ' gedraging · ' : ' gedragingen · ') + fmtElapsed(elapsedOf(a)).slice(0, 5) + '</div></div>';
+      const btns = confirmDel === a.id
+        ? '<span class="hint">Definitief verwijderen?</span><button class="btn small danger" type="button" data-act="del-yes" data-id="' + esc(a.id) + '">Ja, verwijder</button><button class="btn small" type="button" data-act="del-no">Nee</button>'
+        : '<button class="btn small" type="button" data-act="copy" data-id="' + esc(a.id) + '">Kopieer voor Excel</button><button class="btn small" type="button" data-act="open" data-id="' + esc(a.id) + '">Openen</button><button class="del" type="button" data-act="del" data-id="' + esc(a.id) + '" aria-label="Verwijder sessie">✕</button>';
+      return '<div class="arch-row">' + info + '<div class="btnrow">' + btns + '</div></div>';
+    }).join("");
+  }
+
+  function renderAll() { renderGroups(); renderSession(); renderViews(); renderArchive(); }
+
+  // ---------- actions ----------
+  function start() {
+    if (state.sample) state = blank();
+    state.running = true; state.startedAt = Date.now();
+    save(); startTick(); requestWake(); renderAll();
+  }
+  function pause() {
+    state.accMs = elapsedMs(); state.running = false; state.startedAt = null;
+    save(); stopTick(); releaseWake(); renderAll();
+  }
+  function logBehaviour(i) {
+    if (!state.running) start();
+    const e = { id: rid(), b: i, ms: elapsedMs() };
+    state.events.push(e); save();
+    renderSession(); renderViews(); renderCounts();
+    const btn = $("beh-" + i);
+    if (btn) { btn.classList.add("flash"); setTimeout(() => btn.classList.remove("flash"), 220); }
+    toast(B[i].name + " · " + fmtElapsed(e.ms));
+  }
+  function undo() {
+    if (!state.events.length) return;
+    let latest = 0; state.events.forEach((e, idx) => { if (e.ms >= state.events[latest].ms) latest = idx; });
+    const [rem] = state.events.splice(latest, 1); save(); renderAll(); toast("Verwijderd: " + B[rem.b].name);
+  }
+  function fileCurrent() {
+    if (!hasData(state)) return;
+    const a = { ...state, accMs: elapsedMs(), running: false, startedAt: null, archived: true, updated: Date.now() };
+    archive.unshift(a); saveArchive();
+  }
+  function newSession() {
+    stopTick(); releaseWake(); fileCurrent();
+    state = blank(); save(); renderAll(); $("confirmReset").hidden = true; toast("Nieuwe sessie klaar");
+  }
+  function clearSample() { state = blank(); save(); renderAll(); }
+  function openArchived(id) {
+    const a = archive.find(x => x.id === id); if (!a) return;
+    stopTick(); releaseWake(); fileCurrent();
+    archive = archive.filter(x => x.id !== id); saveArchive();
+    state = { ...a, archived: false, running: false, startedAt: null, sample: false };
+    save(); renderAll(); window.scrollTo({ top: 0, behavior: "smooth" }); toast("Sessie geopend");
+  }
+  function deleteArchived(id) {
+    archive = archive.filter(x => x.id !== id); saveArchive(); confirmDel = null; renderArchive();
+    toast("Sessie verwijderd");
+  }
+
+  function startTick() { stopTick(); tickTimer = setInterval(() => { $("iElapsed").textContent = fmtElapsed(elapsedMs()); $("iMin").textContent = minuteLabel(); }, 100); }
+  function stopTick() { if (tickTimer) clearInterval(tickTimer); tickTimer = null; }
+  async function requestWake() { try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {} }
+  function releaseWake() { try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null; }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && state.running) requestWake(); });
+
+  function buildTSV(s) {
+    const ev = s.events.slice().sort((a, b) => a.ms - b.ms);
+    const out = [["Sessie", s.name || ""].join("\t"), ["Datum", fmtDate(s.created)].join("\t"), ""];
+    out.push(["Nr", "Gedrag", "Afkorting", "Type gedrag", "Tijd sinds start (s)", "Tijd sinds start (mm:ss)", "Minuut"].join("\t"));
+    ev.forEach((e, i) => { const b = B[e.b]; out.push([i + 1, b.name, b.abbr, typeOf(b.type).name, nlNum(Math.floor(e.ms / 100) / 10, 1), fmtElapsed(e.ms), minuteOf(e.ms)].join("\t")); });
+    out.push("");
+    const lastMin = ev.length ? minuteOf(ev[ev.length - 1].ms) : 0;
+    out.push(["Minuut"].concat(B.map(b => b.name), ["Totaal"]).join("\t"));
+    for (let m = 1; m <= lastMin; m++) {
+      const row = Array(N).fill(0); ev.forEach(e => { if (minuteOf(e.ms) === m) row[e.b]++; });
+      out.push([m].concat(row, [row.reduce((a, b) => a + b, 0)]).join("\t"));
+    }
+    out.push("");
+    out.push(["Protocol (per 10 sec)", "0-10 s", "10-20 s", "20-30 s", "30-40 s", "40-50 s", "50-60 s"].join("\t"));
+    for (let m = 1; m <= lastMin; m++) {
+      const cells = [];
+      for (let c = 0; c < 6; c++) cells.push(ev.filter(e => minuteOf(e.ms) === m && Math.floor((e.ms % 60000) / 10000) === c).map(e => B[e.b].abbr).join(", "));
+      out.push(["Minuut " + m].concat(cells).join("\t"));
+    }
+    return out.join("\n");
+  }
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); $("copyWrap").hidden = true; toast("Gekopieerd. Plak het in Excel (Ctrl/Cmd+V)."); }
+    catch (e) { $("copyWrap").hidden = false; const box = $("copyBox"); box.value = text; box.scrollIntoView({ block: "center" }); box.focus(); box.select(); }
+  }
+
+  let toastT = null;
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 1400); }
+
+  function buildCSV(s) {
+    // Excel in Dutch uses ; as separator; the BOM makes accents (é, ë) show correctly
+    return "﻿" + buildTSV(s).split("\n").map(line => line.split("\t").map(f => /[;"\n]/.test(f) ? '"' + f.replace(/"/g, '""') + '"' : f).join(";")).join("\r\n");
+  }
+
+  // ---------- install as app (Android/Chrome/Edge button, iPhone instructions) + offline ----------
+  function setupInstall() {
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    if (standalone) return;
+    let deferred = null;
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault(); deferred = e; $("installBtn").hidden = false;
+    });
+    $("installBtn").addEventListener("click", async () => {
+      if (!deferred) return;
+      deferred.prompt();
+      try { await deferred.userChoice; } catch (e) {}
+      deferred = null; $("installBtn").hidden = true;
+    });
+    window.addEventListener("appinstalled", () => { $("installBtn").hidden = true; toast("App geïnstalleerd"); });
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    let hintSeen = false; try { hintSeen = localStorage.getItem("cavia-ios-hint") === "1"; } catch (e) {}
+    if (ios && !hintSeen) $("iosHint").hidden = false;
+  }
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+
+  // ---------- events ----------
+  $("iStart").addEventListener("click", () => state.running ? pause() : start());
+  $("iUndo").addEventListener("click", undo);
+  $("resetBtn").addEventListener("click", () => { $("confirmReset").hidden = false; });
+  $("confirmResetNo").addEventListener("click", () => { $("confirmReset").hidden = true; });
+  $("confirmResetYes").addEventListener("click", newSession);
+  $("clearSample").addEventListener("click", clearSample);
+  let nameT = null;
+  $("sessionName").addEventListener("input", ev => {
+    state.name = ev.target.value; if (state.sample) state.sample = false;
+    $("sampleNotice").hidden = true; saveLocal(); clearTimeout(nameT); nameT = setTimeout(save, 600);
+  });
+  $("view-log").addEventListener("click", ev => {
+    const btn = ev.target.closest("[data-del]"); if (!btn) return;
+    const id = btn.getAttribute("data-del"); state.events = state.events.filter(e => e.id !== id); save(); renderAll();
+  });
+  $("archList").addEventListener("click", ev => {
+    const btn = ev.target.closest("[data-act]"); if (!btn) return;
+    const act = btn.getAttribute("data-act"), id = btn.getAttribute("data-id");
+    if (act === "copy") { const a = archive.find(x => x.id === id); if (a) copyText(buildTSV(a)); }
+    else if (act === "open") openArchived(id);
+    else if (act === "del") { confirmDel = id; renderArchive(); }
+    else if (act === "del-no") { confirmDel = null; renderArchive(); }
+    else if (act === "del-yes") deleteArchived(id);
+  });
+  function selectTab(which) {
+    ["min", "proto", "log"].forEach(v => { $("tab-" + v).setAttribute("aria-selected", String(v === which)); $("view-" + v).hidden = v !== which; });
+  }
+  $("tab-min").addEventListener("click", () => selectTab("min"));
+  $("tab-log").addEventListener("click", () => selectTab("log"));
+  $("tab-proto").addEventListener("click", () => selectTab("proto"));
+  $("copyBtn").addEventListener("click", () => copyText(buildTSV(state)));
+  $("exportBtn").addEventListener("click", exportBackup);
+  $("importBtn").addEventListener("click", () => $("importFile").click());
+  $("importFile").addEventListener("change", ev => { const f = ev.target.files && ev.target.files[0]; if (f) importBackup(f); ev.target.value = ""; });
+  $("csvBtn").addEventListener("click", () => {
+    const name = (state.name || "sessie").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "sessie";
+    downloadFile("cavia-" + name + "-" + today() + ".csv", buildCSV(state), "text/csv;charset=utf-8");
+  });
+  $("iosHintClose").addEventListener("click", () => { $("iosHint").hidden = true; try { localStorage.setItem("cavia-ios-hint", "1"); } catch (e) {} });
+  document.addEventListener("keydown", ev => {
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    const tag = (ev.target.tagName || "").toLowerCase(); if (tag === "input" || tag === "textarea") return;
+    const k = KEYS.indexOf(ev.key.toLowerCase()); if (k >= 0 && k < ORDER.length) { ev.preventDefault(); logBehaviour(ORDER[k]); }
+  });
+
+  renderEtho();
+  if (state.running) startTick();
+  renderAll();
+  saveLocal();
+  protectStorage();
+  setupInstall();
+}
+</script>
+</body>
+</html>
