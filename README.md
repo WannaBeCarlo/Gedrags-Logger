@@ -144,9 +144,6 @@ Terugzetten (ook op een ander apparaat): open de app, ga naar **Back-up** en dru
 **Hoe krijg ik een nieuwe versie?**
 Dat gaat vanzelf. Sluit de app helemaal af en open hem opnieuw terwijl je internet hebt.
 
-**Mijn geïnstalleerde app opent niet meer.**
-De app heette eerst *Cavia Gedragslogger* en had een ander adres. Heb je hem toen geïnstalleerd? Verwijder het oude icoon en installeer de app opnieuw via de link bovenaan. Op Android en Windows blijven je sessies en je eigen ethogram bewaard. Op iPhone/iPad begint de nieuwe app leeg.
-
 **Ik zie de knop "Installeer als app" niet.**
 Dan is de app al geïnstalleerd, of je browser toont die knop niet (zoals Safari op iPhone). Gebruik dan de stappen hierboven voor jouw apparaat.
 
