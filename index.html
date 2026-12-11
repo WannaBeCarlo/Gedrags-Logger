@@ -372,15 +372,11 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
       <button class="tab" role="tab" id="tab-proto" aria-selected="false" type="button">Per 10 sec (protocol)</button>
       <button class="tab" role="tab" id="tab-log" aria-selected="false" type="button">Logboek</button>
       <span class="spacer"></span>
-      <button class="btn" id="copyBtn" type="button">Kopieer voor Excel</button>
+      <button class="btn" id="csvBtn" type="button">Download voor Excel (.csv)</button>
     </div>
     <div class="view" id="view-min"></div>
     <div class="view" id="view-proto" hidden></div>
     <div class="view" id="view-log" hidden></div>
-    <div class="view" id="copyWrap" hidden style="padding-top:0">
-      <p class="hint">Kopiëren lukte niet automatisch. Selecteer de tekst hieronder (Ctrl/Cmd+A) en kopieer hem.</p>
-      <textarea class="copybox" id="copyBox" readonly></textarea>
-    </div>
   </section>
 
   <section class="panel" aria-label="Eerdere sessies">
@@ -395,7 +391,6 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
       <div class="btnrow">
         <button class="btn" id="exportBtn" type="button">Back-up opslaan</button>
         <button class="btn" id="importBtn" type="button">Back-up terugzetten</button>
-        <button class="btn" id="csvBtn" type="button">Huidige sessie als Excel-bestand (.csv)</button>
         <input type="file" id="importFile" accept=".json,application/json" hidden>
       </div>
     </div>
@@ -725,7 +720,7 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
         ' · ' + a.events.length + (a.events.length === 1 ? ' gedraging · ' : ' gedragingen · ') + fmtElapsed(elapsedOf(a)).slice(0, 5) + '</div></div>';
       const btns = confirmDel === a.id
         ? '<span class="hint">Definitief verwijderen?</span><button class="btn small danger" type="button" data-act="del-yes" data-id="' + esc(a.id) + '">Ja, verwijder</button><button class="btn small" type="button" data-act="del-no">Nee</button>'
-        : '<button class="btn small" type="button" data-act="copy" data-id="' + esc(a.id) + '">Kopieer voor Excel</button><button class="btn small" type="button" data-act="open" data-id="' + esc(a.id) + '">Openen</button><button class="del" type="button" data-act="del" data-id="' + esc(a.id) + '" aria-label="Verwijder sessie">✕</button>';
+        : '<button class="btn small" type="button" data-act="csv" data-id="' + esc(a.id) + '">Download .csv</button><button class="btn small" type="button" data-act="open" data-id="' + esc(a.id) + '">Openen</button><button class="del" type="button" data-act="del" data-id="' + esc(a.id) + '" aria-label="Verwijder sessie">✕</button>';
       return '<div class="arch-row">' + info + '<div class="btnrow">' + btns + '</div></div>';
     }).join("");
   }
@@ -806,10 +801,6 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
       out.push(["Minuut " + m].concat(cells).join("\t"));
     }
     return out.join("\n");
-  }
-  async function copyText(text) {
-    try { await navigator.clipboard.writeText(text); $("copyWrap").hidden = true; toast("Gekopieerd. Plak het in Excel (Ctrl/Cmd+V)."); }
-    catch (e) { $("copyWrap").hidden = false; const box = $("copyBox"); box.value = text; box.scrollIntoView({ block: "center" }); box.focus(); box.select(); }
   }
 
   let toastT = null;
@@ -1173,7 +1164,7 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
   $("archList").addEventListener("click", ev => {
     const btn = ev.target.closest("[data-act]"); if (!btn) return;
     const act = btn.getAttribute("data-act"), id = btn.getAttribute("data-id");
-    if (act === "copy") { const a = archive.find(x => x.id === id); if (a) copyText(buildTSV(a)); }
+    if (act === "csv") { const a = archive.find(x => x.id === id); if (a) downloadCSV(a); }
     else if (act === "open") openArchived(id);
     else if (act === "del") { confirmDel = id; renderArchive(); }
     else if (act === "del-no") { confirmDel = null; renderArchive(); }
@@ -1185,14 +1176,18 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
   $("tab-min").addEventListener("click", () => selectTab("min"));
   $("tab-log").addEventListener("click", () => selectTab("log"));
   $("tab-proto").addEventListener("click", () => selectTab("proto"));
-  $("copyBtn").addEventListener("click", () => copyText(buildTSV(state)));
   $("exportBtn").addEventListener("click", exportBackup);
   $("importBtn").addEventListener("click", () => $("importFile").click());
   $("importFile").addEventListener("change", ev => { const f = ev.target.files && ev.target.files[0]; if (f) importBackup(f); ev.target.value = ""; });
-  $("csvBtn").addEventListener("click", () => {
-    const name = (state.name || "sessie").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "sessie";
-    downloadFile("cavia-" + name + "-" + today() + ".csv", buildCSV(state), "text/csv;charset=utf-8");
-  });
+  // One Excel file (.csv) per session: the file name has the session name and the date it was recorded
+  function downloadCSV(s) {
+    const name = (s.name || "sessie").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "sessie";
+    const d = new Date(s.created || Date.now());
+    const date = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    downloadFile("cavia-" + name + "-" + date + ".csv", buildCSV(s), "text/csv;charset=utf-8");
+    toast("Excel-bestand opgeslagen");
+  }
+  $("csvBtn").addEventListener("click", () => downloadCSV(state));
   $("iosHintClose").addEventListener("click", () => { $("iosHint").hidden = true; try { localStorage.setItem("cavia-ios-hint", "1"); } catch (e) {} });
   document.addEventListener("keydown", ev => {
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return;

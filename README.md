@@ -1,6 +1,6 @@
 # Cavia Gedragslogger
 
-Een eenvoudige app om gedrag te loggen tijdens een observatie (continuous recording). Je drukt op een knop zodra je een gedrag ziet; de app noteert het tijdstip. Daarna zie je per minuut en per 10 seconden wat er gebeurd is, en kun je alles naar Excel kopiëren.
+Een eenvoudige app om gedrag te loggen tijdens een observatie (continuous recording). Je drukt op een knop zodra je een gedrag ziet; de app noteert het tijdstip. Daarna zie je per minuut en per 10 seconden wat er gebeurd is, en kun je alles als Excel-bestand downloaden.
 
 De app bevat een ethogram voor cavia's, maar je kunt ook **je eigen ethogram** invoeren, bijvoorbeeld voor een ander dier.
 
@@ -91,12 +91,9 @@ Onder de knoppen staan drie tabbladen:
 - **Per 10 sec (protocol)**: welke gedragingen er in elk blok van 10 seconden waren, zoals op een protocolformulier.
 - **Logboek**: alle items met het precieze tijdstip.
 
-Naar Excel:
+Naar Excel: druk op **Download voor Excel (.csv)** naast de tabbladen. Je krijgt een bestand dat je in Excel opent, met alle items, de tellingen per minuut en het protocol per 10 seconden.
 
-- **Kopieer voor Excel**: kopieert alles; plak het in Excel met Ctrl+V (of Cmd+V op een Mac).
-- **Huidige sessie als Excel-bestand (.csv)**: slaat een bestand op dat je in Excel opent. Te vinden onder **Back-up**.
-
-Bij **Eerdere sessies** kun je oude sessies ook kopiëren voor Excel, weer openen of verwijderen.
+Bij **Eerdere sessies** kun je oude sessies ook downloaden als .csv, weer openen of verwijderen.
 
 ### Je eigen ethogram
 
