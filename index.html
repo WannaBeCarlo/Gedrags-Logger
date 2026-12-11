@@ -27,6 +27,7 @@ body{margin:0}
   --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --t-voedsel: #4f8a2b; --t-rust: #3f6fb0; --t-loco: #c0702a; --t-sociaal: #8a5bb5; --t-overig: #6b7280; --t-verz: #2b8a86; --t-ontl: #8a6a3f;
+  --t-x1: #b0466b; --t-x2: #5b6bbf; --t-x3: #8a841c;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -34,6 +35,7 @@ body{margin:0}
     --bg: #141812; --surface: #1d221b; --fg: #e8ece3; --muted: #a2ab9c; --line: #313a2e;
     --accent: #7cc08d; --accent-fg: #10210f; --danger: #ec8a77; --rec: #ff6b5f; --chip: #262d23;
     --t-voedsel: #94c262; --t-rust: #7ea5e0; --t-loco: #e7a061; --t-sociaal: #b893e0; --t-overig: #a3aab4; --t-verz: #5cc4be; --t-ontl: #c9a06b;
+    --t-x1: #e88aa8; --t-x2: #9aa6ec; --t-x3: #cfc86a;
     color-scheme: dark;
   }
 }
@@ -41,6 +43,7 @@ body{margin:0}
   --bg: #141812; --surface: #1d221b; --fg: #e8ece3; --muted: #a2ab9c; --line: #313a2e;
   --accent: #7cc08d; --accent-fg: #10210f; --danger: #ec8a77; --rec: #ff6b5f; --chip: #262d23;
   --t-voedsel: #94c262; --t-rust: #7ea5e0; --t-loco: #e7a061; --t-sociaal: #b893e0; --t-overig: #a3aab4; --t-verz: #5cc4be; --t-ontl: #c9a06b;
+  --t-x1: #e88aa8; --t-x2: #9aa6ec; --t-x3: #cfc86a;
   color-scheme: dark;
 }
 
@@ -94,7 +97,7 @@ button { font: inherit; cursor: pointer; }
 }
 .notice b { font-weight: 600; }
 
-.groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; }
+.groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 10px 14px; }
 .group.span2 { grid-column: span 2; }
 @media (max-width: 900px) { .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .group { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
@@ -127,7 +130,54 @@ td.proto { white-space: normal; min-width: 90px; vertical-align: top; }
   .beh .name { font-size: .7rem; }
   .beh .key { display: none; }
 }
+.beh .key:empty { display: none; }
+/* Auto-shrink when a (long) ethogram would not fit on one screen: fit1 → fit2 → fit3 → fit4 */
+.fit1 .beh { min-height: 44px; padding-block: 4px; gap: 1px; }
+.fit1 .row { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.fit2 .beh .name { -webkit-line-clamp: 1; }
+.fit2 .beh { min-height: 38px; }
+.fit2 .row { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; }
+.fit2.groups { gap: 6px 12px; }
+.fit3 .beh { min-height: 32px; padding: 3px 4px 3px 9px; }
+.fit3 .beh .name { font-size: .68rem; }
+.fit3 .beh .abbr, .fit3 .beh .count { font-size: .62rem; }
+.fit4 .row { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); }
+@media (max-width: 600px) {
+  .fit2.groups { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .fit4.groups { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .fit4 .beh .name { font-size: .62rem; }
+}
 .beh.flash { background: color-mix(in srgb, var(--c) 22%, var(--surface)); }
+
+.etho-bar { display: flex; align-items: flex-start; gap: 8px; }
+.etho-bar details { flex: 1; min-width: 0; }
+.etho-bar > .btn { flex: none; padding-block: 10px; }
+.etho-label { color: var(--muted); font-weight: 400; font-size: .85rem; }
+
+/* Ethogram editor screen */
+body.editing .wrap > :not(#editor) { display: none !important; }
+.editor { display: flex; flex-direction: column; gap: 12px; }
+.ed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ed-rows { display: flex; flex-direction: column; gap: 6px; }
+.ed-row { display: grid; grid-template-columns: minmax(0, 2fr) 86px minmax(0, 1.4fr) minmax(0, 2.2fr) auto; gap: 6px; align-items: center; }
+.ed-row.head span { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.ed-row input[aria-invalid="true"] { border-color: var(--danger); }
+.ed-row .ed-abbr { font-family: var(--font-data); }
+.ed-act { display: flex; gap: 2px; }
+.ed-act .del { font-size: 1rem; min-width: 30px; min-height: 34px; }
+.ed-act .del:disabled { opacity: .3; cursor: default; }
+@media (max-width: 700px) {
+  .ed-row { grid-template-columns: minmax(0, 1fr) 80px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .ed-row.head { display: none; }
+  .ed-row .ed-uitleg { grid-column: 1 / -1; }
+  .ed-act { grid-column: 2; grid-row: 2; justify-content: flex-end; }
+}
+.ed-msg { border-style: solid; }
+.ed-msg.err { border-color: var(--danger); }
+.ed-msg ul { margin: 4px 0 0; padding-left: 20px; }
+.example td, .example th { font-size: .82rem; padding: 4px 8px; border: 1px solid var(--line); }
+.example th { background: var(--chip); text-transform: none; letter-spacing: 0; color: var(--fg); }
+.steps { margin: 6px 0 10px; padding-left: 20px; font-size: .9rem; }
 
 details.etho { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 details.etho summary { cursor: pointer; padding: 10px 14px; font-weight: 600; }
@@ -194,7 +244,7 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
   <header class="top">
     <div>
       <h1>Cavia Gedragslogger</h1>
-      <p class="sub">Continuous recording · ethogram cavia’s · druk op een gedrag zodra je het ziet</p>
+      <p class="sub">Continuous recording · <span id="subEtho">ethogram cavia’s</span> · druk op een gedrag zodra je het ziet</p>
     </div>
     <button class="btn primary" id="installBtn" type="button" hidden>Installeer als app</button>
   </header>
@@ -232,10 +282,89 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
   <section class="groups" id="groups" aria-label="Gedragsknoppen"></section>
   <p class="hint">Sneltoetsen: <span class="mono">1</span>–<span class="mono">0</span>, <span class="mono">Q</span>–<span class="mono">P</span> en <span class="mono">A</span>–<span class="mono">L</span>, in de volgorde van de knoppen. Een knop indrukken start de timer automatisch als die nog niet loopt.</p>
 
-  <details class="etho">
-    <summary>Ethogram bekijken</summary>
-    <div class="scroll" id="ethoTable"></div>
-  </details>
+  <div class="etho-bar">
+    <details class="etho">
+      <summary>Ethogram bekijken <span class="etho-label" id="ethoLabel"></span></summary>
+      <div class="scroll" id="ethoTable"></div>
+    </details>
+    <button class="btn" id="editEthoBtn" type="button">Ethogram bewerken</button>
+  </div>
+
+  <section class="editor" id="editor" hidden aria-labelledby="edTitle">
+    <div class="ed-head">
+      <div>
+        <h1 id="edTitle" tabindex="-1">Ethogram bewerken</h1>
+        <p class="sub">Stel je eigen gedragingen in. Pas na <b>Opslaan</b> worden de knoppen aangepast.</p>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" id="edSave" type="button">Opslaan</button>
+        <button class="btn" id="edCancel" type="button">Annuleren</button>
+      </div>
+    </div>
+
+    <div class="notice" id="edDiscard" hidden>
+      <span><b>Wijzigingen weggooien?</b> Je aanpassingen aan het ethogram worden niet bewaard.</span>
+      <div class="btnrow">
+        <button class="btn danger" id="edDiscardYes" type="button">Ja, weggooien</button>
+        <button class="btn" id="edDiscardNo" type="button">Nee, verder bewerken</button>
+      </div>
+    </div>
+    <div class="notice ed-msg" id="edMsg" role="status" hidden></div>
+
+    <section class="panel" aria-label="Gedragingen">
+      <div class="tabs">
+        <h2>Gedragingen <span class="etho-label" id="edCount"></span></h2>
+        <span class="spacer"></span>
+        <button class="btn" id="edAdd" type="button">+ Gedrag toevoegen</button>
+      </div>
+      <div class="view">
+        <div class="ed-rows" id="edRows"></div>
+        <datalist id="edCats"></datalist>
+        <p class="hint" style="margin-top:10px">De volgorde hier bepaalt de sneltoetsen. Gedragingen met dezelfde categorie komen samen in één groep met één kleur. Een lege afkorting vult de app zelf in.</p>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Importeren uit Excel">
+      <div class="tabs"><h2>Importeren uit Excel</h2></div>
+      <div class="view">
+        <p class="hint">Zet je ethogram in Excel in kolommen, met deze kopjes op de eerste rij. Alleen <b>Gedrag</b> is verplicht; de andere kolommen mogen leeg blijven of ontbreken.</p>
+        <div class="scroll" style="margin:8px 0">
+          <table class="example">
+            <thead><tr><th>Gedrag</th><th>Afkorting</th><th>Categorie</th><th>Uitleg</th></tr></thead>
+            <tbody>
+              <tr><td>Lopen</td><td class="mono">LO</td><td>Beweging</td><td>Verplaatsing met minstens één poot op de grond</td></tr>
+              <tr><td>Eten</td><td class="mono">ET</td><td>Eet- &amp; drinkgedrag</td><td>Voer in de bek of kauwbewegingen</td></tr>
+              <tr><td>Liggen</td><td class="mono">LIG</td><td>Rustgedrag</td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ol class="steps">
+          <li>Selecteer in Excel de cellen (mét de kopjes) en kopieer ze (Ctrl/Cmd+C).</li>
+          <li>Plak ze in het vak hieronder en druk op <b>Inlezen</b>.</li>
+          <li>Controleer de lijst hierboven en druk op <b>Opslaan</b>.</li>
+        </ol>
+        <textarea class="copybox" id="edPaste" placeholder="Plak hier je cellen uit Excel…" aria-label="Geplakte cellen uit Excel" style="margin-top:0"></textarea>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn primary" id="edPasteBtn" type="button">Inlezen</button>
+          <button class="btn" id="edFileBtn" type="button">Bestand kiezen (.xlsx of .csv)</button>
+          <input type="file" id="edFile" accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+        </div>
+        <p class="hint" style="margin-top:10px">Inlezen vervangt de lijst hierboven. Niets wordt bewaard tot je op Opslaan drukt.</p>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn small" id="edCopy" type="button">Huidige lijst kopiëren voor Excel</button>
+          <button class="btn small" id="edExample" type="button">Voorbeeldbestand downloaden (.csv)</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Voorbeeld-ethogram">
+      <div class="tabs"><h2>Voorbeeld-ethogram</h2></div>
+      <div class="view">
+        <p class="hint" style="margin-bottom:10px">Zet de lijst terug naar het standaard cavia-ethogram (27 gedragingen). Druk daarna op Opslaan om het te gebruiken.</p>
+        <button class="btn" id="edDefault" type="button">Terug naar voorbeeld</button>
+      </div>
+    </section>
+  </section>
 
   <section class="panel">
     <div class="tabs" role="tablist">
@@ -285,14 +414,17 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
 {
   const KEY = "cavia-logger-v2";
   const ARCH_KEY = "cavia-logger-archive-v1";
+  const ETHO_KEY = "cavia-logger-ethogram-v1";   // the person's own ethogram (absent = cavia example)
+  const MAX_BEH = 60;
+  // The cavia example ethogram. Categories keep their own colours and this order (it sets the shortcut keys).
   const TYPES = [
-    { id: "beweging", name: "Beweging", color: "var(--t-loco)", span: true },
+    { id: "beweging", name: "Beweging", color: "var(--t-loco)" },
     { id: "verzorging", name: "Verzorging", color: "var(--t-verz)" },
     { id: "eten", name: "Eet- & drinkgedrag", color: "var(--t-voedsel)" },
     { id: "ontlasting", name: "Ontlasting", color: "var(--t-ontl)" },
-    { id: "rust", name: "Rustgedrag", color: "var(--t-rust)", span: true },
+    { id: "rust", name: "Rustgedrag", color: "var(--t-rust)" },
     { id: "overig", name: "Overig", color: "var(--t-overig)" },
-    { id: "sociaal", name: "Sociaal gedrag", color: "var(--t-sociaal)", wide: true }
+    { id: "sociaal", name: "Sociaal gedrag", color: "var(--t-sociaal)" }
   ];
   const B = [
     { name: "Lopen", abbr: "LO", type: "beweging", uitleg: "Achtereenvolgens stappen en verplaatsing terwijl minstens één poot op de grond blijft." },
@@ -324,23 +456,76 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
     { name: "Overig", abbr: "OV", type: "overig", uitleg: "De cavia vertoont een zichtbare handeling die buiten de omschrijvingen in dit ethogram valt." }
   ];
   const KEYS = ["1","2","3","4","5","6","7","8","9","0","q","w","e","r","t","y","u","i","o","p","a","s","d","f","g","h","j","k","l"];
-  const N = B.length;
-  const typeOf = id => TYPES.find(t => t.id === id);
-  const colorOf = i => typeOf(B[i].type).color;
-  const ORDER = []; TYPES.forEach(t => B.forEach((b, i) => { if (b.type === t.id) ORDER.push(i); }));
-  const keyOf = i => (KEYS[ORDER.indexOf(i)] || "").toUpperCase();
   const $ = id => document.getElementById(id);
 
-  // ---------- storage: this device (instant) + the person's Claude account (lasting, all devices) ----------
-  let state = load() || makeSample();
+  // ---------- ethogram model ----------
+  // An ethogram is { cats: [category names in display order], items: [{ name, abbr, cat, uitleg, hidden? }] }.
+  // Every session keeps its own copy, and its events point into that copy (event.b = index in items),
+  // so earlier sessions and exports stay correct after the ethogram is changed.
+  // hidden: a behaviour that was deleted from the ethogram but was already logged in that session.
+  const DEFAULT_ETHO = {
+    cats: TYPES.map(t => t.name),
+    items: B.map(b => ({ name: b.name, abbr: b.abbr, cat: TYPES.find(t => t.id === b.type).name, uitleg: b.uitleg }))
+  };
+  const CAT_COLORS = {}; TYPES.forEach(t => { CAT_COLORS[t.name.toLowerCase()] = t.color; });
+  const PALETTE = ["var(--t-loco)", "var(--t-rust)", "var(--t-voedsel)", "var(--t-sociaal)", "var(--t-verz)", "var(--t-ontl)", "var(--t-x1)", "var(--t-x2)", "var(--t-x3)", "var(--t-overig)"];
+
+  function cloneEtho(e) { return JSON.parse(JSON.stringify(e)); }
+  function cleanEtho(e) {
+    if (!e || !Array.isArray(e.items) || !e.items.length) return null;
+    const items = e.items.map((it, i) => {
+      it = it || {};
+      const o = { name: String(it.name || "").trim() || ("Gedrag " + (i + 1)), abbr: String(it.abbr || "").trim(), cat: String(it.cat || "").trim(), uitleg: String(it.uitleg || "").trim() };
+      if (it.hidden) o.hidden = true;
+      return o;
+    });
+    return { cats: Array.isArray(e.cats) ? e.cats.map(c => String(c).trim()) : [], items };
+  }
+  function sameEtho(a, b) {
+    const key = e => JSON.stringify(e.items.filter(it => !it.hidden).map(it => [it.name, it.abbr, it.cat, it.uitleg]));
+    return key(a) === key(b);
+  }
+  function isDefault(e) { return sameEtho(e, DEFAULT_ETHO); }
+  function loadUserEtho() { try { return cleanEtho(JSON.parse(localStorage.getItem(ETHO_KEY))); } catch (e) { return null; } }
+  function saveUserEtho(e) {
+    try { if (isDefault(e)) localStorage.removeItem(ETHO_KEY); else localStorage.setItem(ETHO_KEY, JSON.stringify(e)); } catch (err) { storageOK = false; }
+  }
+
+  // Groups, colours and shortcut order for an ethogram (cached per ethogram object)
+  const metaCache = new WeakMap();
+  function metaOf(etho) {
+    let m = metaCache.get(etho); if (m) return m;
+    const order = [];
+    (etho.cats || []).forEach(c => { if (!order.includes(c) && etho.items.some(it => it.cat === c)) order.push(c); });
+    etho.items.forEach(it => { if (!order.includes(it.cat)) order.push(it.cat); });
+    const color = {}, used = new Set();
+    order.forEach(c => { const k = CAT_COLORS[c.toLowerCase()]; if (k && !used.has(k)) { color[c] = k; used.add(k); } });
+    let p = 0;
+    order.forEach(c => { if (color[c]) return; const free = PALETTE.find(x => !used.has(x)); const col = free || PALETTE[p++ % PALETTE.length]; color[c] = col; used.add(col); });
+    const groups = order.map(c => ({
+      label: c || (order.length > 1 ? "Zonder categorie" : "Gedragingen"), color: color[c],
+      idx: etho.items.map((it, i) => i).filter(i => etho.items[i].cat === c && !etho.items[i].hidden)
+    })).filter(g => g.idx.length);
+    const keyOrder = []; groups.forEach(g => g.idx.forEach(i => keyOrder.push(i)));
+    m = { groups, keyOrder, color: i => color[etho.items[i].cat], label: i => etho.items[i].cat };
+    metaCache.set(etho, m); return m;
+  }
+  const items = () => state.etho.items;
+  const colorOf = i => metaOf(state.etho).color(i);
+  const keyOf = i => (KEYS[metaOf(state.etho).keyOrder.indexOf(i)] || "").toUpperCase();
+
+  // ---------- storage: this device ----------
+  let storageOK = true;
+  let userEtho = loadUserEtho() || cloneEtho(DEFAULT_ETHO);
+  let state = load() || (isDefault(userEtho) ? makeSample() : blank());
   let archive = loadArchive();
   let tickTimer = null, wakeLock = null;
-  let storageOK = true;
 
+  function nlErr(msg) { const e = new Error(msg); e.nl = true; return e; }   // an error message meant for the user
   function rid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-  function blank() { const t = Date.now(); return { id: rid(), name: "", events: [], running: false, accMs: 0, startedAt: null, sample: false, created: t, updated: t }; }
+  function blank() { const t = Date.now(); return { id: rid(), name: "", events: [], running: false, accMs: 0, startedAt: null, sample: false, created: t, updated: t, etho: cloneEtho(userEtho) }; }
   function makeSample() {
-    const s = blank(); s.name = "Voorbeeld · Cavia 1 · vóór voeren"; s.sample = true;
+    const s = blank(); s.name = "Voorbeeld · Cavia 1 · vóór voeren"; s.sample = true; s.etho = cloneEtho(DEFAULT_ETHO);
     const plan = [[3.4,0],[9.8,13],[15.2,16],[22.6,17],[31.0,0],[38.4,22],[47.9,9],[55.3,16],[63.7,18],[70.2,1],[78.9,14],[86.5,7],[99.1,17],[108.6,0],[116.0,20],[124.4,13],[131.7,23],[140.2,0],[152.8,16],[166.5,9],[175.0,10],[188.3,19],[196.9,14],[210.4,8],[228.7,26]];
     plan.forEach(([sec, b]) => s.events.push({ id: rid(), b, ms: Math.round(sec * 1000) }));
     s.accMs = 240000; s.updated = 0;
@@ -348,7 +533,10 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
   }
   function fix(s) {
     if (!s || !Array.isArray(s.events)) return null;
-    s.events = s.events.filter(e => e && e.b >= 0 && e.b < N && typeof e.ms === "number");
+    // Sessions from before custom ethograms were all recorded with the cavia example
+    s.etho = cleanEtho(s.etho) || cloneEtho(DEFAULT_ETHO);
+    const n = s.etho.items.length;
+    s.events = s.events.filter(e => e && e.b >= 0 && e.b < n && typeof e.ms === "number");
     if (!s.id) s.id = rid();
     if (!s.created) s.created = (s.events.length && s.events[0].clock) || Date.now();
     if (!s.updated) s.updated = s.created;
@@ -388,7 +576,7 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
     r.onload = () => {
       try {
         const data = JSON.parse(r.result);
-        if (!data || data.app !== "cavia-gedragslogger") throw new Error("geen back-up");
+        if (!data || data.app !== "cavia-gedragslogger") throw nlErr("geen back-up");
         const incoming = [data.current, ...(Array.isArray(data.archive) ? data.archive : [])].map(fix).filter(s => s && !s.sample && hasData(s));
         const known = new Set([state.id, ...archive.map(a => a.id)]);
         let added = 0;
@@ -410,20 +598,23 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
   function minuteOf(ms) { return Math.floor(ms / 60000) + 1; }
   function nlNum(x, dec) { return x.toFixed(dec).replace(".", ","); }
   function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-  function counts() { const c = Array(N).fill(0); state.events.forEach(e => c[e.b]++); return c; }
+  function counts() { const c = Array(items().length).fill(0); state.events.forEach(e => c[e.b]++); return c; }
   function fmtDate(t) { try { return new Date(t).toLocaleString("nl-NL", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } }
 
   // ---------- rendering ----------
   function renderGroups() {
     const c = counts(); const g = $("groups"); g.innerHTML = "";
-    TYPES.forEach(t => {
-      const sec = document.createElement("div"); sec.className = "group" + (t.wide ? " wide" : "") + (t.span ? " span2" : ""); sec.style.setProperty("--c", t.color);
-      sec.innerHTML = "<h2>" + esc(t.name) + "</h2>";
+    const list = items();
+    metaOf(state.etho).groups.forEach(grp => {
+      // Size each group by how many buttons it has (the cavia example keeps its familiar layout)
+      const n = grp.idx.length;
+      const sec = document.createElement("div"); sec.className = "group" + (n >= 8 ? " wide" : n >= 3 ? " span2" : ""); sec.style.setProperty("--c", grp.color);
+      sec.innerHTML = "<h2>" + esc(grp.label) + "</h2>";
       const row = document.createElement("div"); row.className = "row";
-      B.forEach((b, i) => {
-        if (b.type !== t.id) return;
+      grp.idx.forEach(i => {
+        const b = list[i];
         const el = document.createElement("button"); el.type = "button"; el.className = "beh"; el.id = "beh-" + i;
-        el.style.setProperty("--c", t.color); el.title = b.uitleg || b.name;
+        el.style.setProperty("--c", grp.color); el.title = b.uitleg || b.name;
         el.innerHTML = '<span class="name">' + esc(b.name) + '</span>' +
           '<span class="meta"><span class="abbr">' + esc(b.abbr) + '</span><span class="key">' + keyOf(i) + '</span><span class="count">' + c[i] + '</span></span>';
         el.addEventListener("click", () => logBehaviour(i));
@@ -431,13 +622,30 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
       });
       sec.appendChild(row); g.appendChild(sec);
     });
+    fitButtons();
   }
-  function renderCounts() { const c = counts(); for (let i = 0; i < N; i++) { const el = document.querySelector("#beh-" + i + " .count"); if (el) el.textContent = c[i]; } }
+  function renderCounts() { const c = counts(); for (let i = 0; i < c.length; i++) { const el = document.querySelector("#beh-" + i + " .count"); if (el) el.textContent = c[i]; } }
+
+  // Make all buttons fit on one screen: step down to smaller buttons only when needed
+  function fitButtons() {
+    const g = $("groups"); g.classList.remove("fit1", "fit2", "fit3", "fit4");
+    if (document.body.classList.contains("editing")) return;
+    // Ignore temporary notices above the buttons, so the buttons don't jump when one appears
+    let notices = 0; document.querySelectorAll(".wrap > .notice").forEach(n => { if (!n.hidden) notices += n.offsetHeight + 12; });
+    const fits = () => g.getBoundingClientRect().bottom + window.scrollY - notices <= window.innerHeight - 8;
+    for (const lvl of ["fit1", "fit2", "fit3", "fit4"]) { if (fits()) return; g.classList.add(lvl); }
+  }
+  let fitT = null;
+  window.addEventListener("resize", () => { clearTimeout(fitT); fitT = setTimeout(fitButtons, 120); });
 
   function renderEtho() {
+    const list = items(), meta = metaOf(state.etho);
     let h = '<table><thead><tr><th>Type gedrag</th><th>Gedrag</th><th>Afkorting</th><th>Uitleg</th></tr></thead><tbody>';
-    B.forEach((b, i) => { h += '<tr><td><span class="swatch" style="--c:' + colorOf(i) + '"></span>' + esc(typeOf(b.type).name) + '</td><td>' + esc(b.name) + '</td><td class="mono">' + esc(b.abbr) + '</td><td class="wrap-cell">' + esc(b.uitleg) + '</td></tr>'; });
+    meta.keyOrder.forEach(i => { const b = list[i]; h += '<tr><td><span class="swatch" style="--c:' + colorOf(i) + '"></span>' + esc(b.cat) + '</td><td>' + esc(b.name) + '</td><td class="mono">' + esc(b.abbr) + '</td><td class="wrap-cell">' + esc(b.uitleg) + '</td></tr>'; });
     $("ethoTable").innerHTML = h + '</tbody></table>';
+    const n = meta.keyOrder.length, def = isDefault(state.etho);
+    $("ethoLabel").textContent = "· " + (def ? "cavia-voorbeeld" : "eigen ethogram") + ", " + n + (n === 1 ? " gedrag" : " gedragingen");
+    $("subEtho").textContent = def ? "ethogram cavia’s" : "eigen ethogram";
   }
 
   function minuteLabel() { return (state.running || state.accMs > 0) ? "minuut " + minuteOf(elapsedMs()) : "minuut –"; }
@@ -452,6 +660,7 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
 
   function renderViews() {
     const ev = state.events.slice().sort((a, b) => a.ms - b.ms);
+    const B = items(), N = B.length;
     const log = $("view-log");
     if (!ev.length) log.innerHTML = '<p class="empty">Nog niets gelogd. Druk op een gedrag om het eerste item vast te leggen.</p>';
     else {
@@ -459,7 +668,7 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
       ev.slice().reverse().forEach((e, idx) => {
         const b = B[e.b];
         h += '<tr><td class="num">' + (ev.length - idx) + '</td><td><span class="swatch" style="--c:' + colorOf(e.b) + '"></span>' + esc(b.name) +
-          '</td><td class="mono">' + esc(b.abbr) + '</td><td>' + esc(typeOf(b.type).name) + '</td><td class="num">' + fmtElapsed(e.ms) + '</td><td class="num">' + minuteOf(e.ms) +
+          '</td><td class="mono">' + esc(b.abbr) + '</td><td>' + esc(b.cat) + '</td><td class="num">' + fmtElapsed(e.ms) + '</td><td class="num">' + minuteOf(e.ms) +
           '</td><td><button class="del" type="button" data-del="' + esc(e.id) + '" aria-label="Verwijder deze regel">✕</button></td></tr>';
       });
       log.innerHTML = h + '</tbody></table></div>';
@@ -521,7 +730,7 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
     }).join("");
   }
 
-  function renderAll() { renderGroups(); renderSession(); renderViews(); renderArchive(); }
+  function renderAll() { renderGroups(); renderSession(); renderViews(); renderArchive(); renderEtho(); }
 
   // ---------- actions ----------
   function start() {
@@ -540,12 +749,12 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
     renderSession(); renderViews(); renderCounts();
     const btn = $("beh-" + i);
     if (btn) { btn.classList.add("flash"); setTimeout(() => btn.classList.remove("flash"), 220); }
-    toast(B[i].name + " · " + fmtElapsed(e.ms));
+    toast(items()[i].name + " · " + fmtElapsed(e.ms));
   }
   function undo() {
     if (!state.events.length) return;
     let latest = 0; state.events.forEach((e, idx) => { if (e.ms >= state.events[latest].ms) latest = idx; });
-    const [rem] = state.events.splice(latest, 1); save(); renderAll(); toast("Verwijderd: " + B[rem.b].name);
+    const [rem] = state.events.splice(latest, 1); save(); renderAll(); toast("Verwijderd: " + items()[rem.b].name);
   }
   function fileCurrent() {
     if (!hasData(state)) return;
@@ -577,12 +786,14 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
 
   function buildTSV(s) {
     const ev = s.events.slice().sort((a, b) => a.ms - b.ms);
-    const out = [["Sessie", s.name || ""].join("\t"), ["Datum", fmtDate(s.created)].join("\t"), ""];
+    const B = s.etho.items, N = B.length;
+    const cell = v => String(v).replace(/[\t\r\n]+/g, " ");   // keep Excel columns intact
+    const out = [["Sessie", cell(s.name || "")].join("\t"), ["Datum", fmtDate(s.created)].join("\t"), ""];
     out.push(["Nr", "Gedrag", "Afkorting", "Type gedrag", "Tijd sinds start (s)", "Tijd sinds start (mm:ss)", "Minuut"].join("\t"));
-    ev.forEach((e, i) => { const b = B[e.b]; out.push([i + 1, b.name, b.abbr, typeOf(b.type).name, nlNum(Math.floor(e.ms / 100) / 10, 1), fmtElapsed(e.ms), minuteOf(e.ms)].join("\t")); });
+    ev.forEach((e, i) => { const b = B[e.b]; out.push([i + 1, cell(b.name), cell(b.abbr), cell(b.cat), nlNum(Math.floor(e.ms / 100) / 10, 1), fmtElapsed(e.ms), minuteOf(e.ms)].join("\t")); });
     out.push("");
     const lastMin = ev.length ? minuteOf(ev[ev.length - 1].ms) : 0;
-    out.push(["Minuut"].concat(B.map(b => b.name), ["Totaal"]).join("\t"));
+    out.push(["Minuut"].concat(B.map(b => cell(b.name)), ["Totaal"]).join("\t"));
     for (let m = 1; m <= lastMin; m++) {
       const row = Array(N).fill(0); ev.forEach(e => { if (minuteOf(e.ms) === m) row[e.b]++; });
       out.push([m].concat(row, [row.reduce((a, b) => a + b, 0)]).join("\t"));
@@ -591,7 +802,7 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
     out.push(["Protocol (per 10 sec)", "0-10 s", "10-20 s", "20-30 s", "30-40 s", "40-50 s", "50-60 s"].join("\t"));
     for (let m = 1; m <= lastMin; m++) {
       const cells = [];
-      for (let c = 0; c < 6; c++) cells.push(ev.filter(e => minuteOf(e.ms) === m && Math.floor((e.ms % 60000) / 10000) === c).map(e => B[e.b].abbr).join(", "));
+      for (let c = 0; c < 6; c++) cells.push(ev.filter(e => minuteOf(e.ms) === m && Math.floor((e.ms % 60000) / 10000) === c).map(e => cell(B[e.b].abbr)).join(", "));
       out.push(["Minuut " + m].concat(cells).join("\t"));
     }
     return out.join("\n");
@@ -631,6 +842,317 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
+
+  // ---------- ethogram editor ----------
+  // The editor works on a draft copy. Nothing changes until "Opslaan".
+  // draft.rows[k].src = index of that behaviour in the current session (to keep logged events linked).
+  let draft = null, edDirty = false;
+  const FIELDS = ["name", "abbr", "cat", "uitleg"];
+
+  function openEditor() {
+    draft = { cats: (state.etho.cats || []).slice(), rows: [] };
+    state.etho.items.forEach((it, i) => { if (!it.hidden) draft.rows.push({ name: it.name, abbr: it.abbr, cat: it.cat, uitleg: it.uitleg, src: i }); });
+    edDirty = false; $("edDiscard").hidden = true; edMsg("");
+    document.body.classList.add("editing"); $("editor").hidden = false;
+    renderEditor(); window.scrollTo(0, 0); $("edTitle").focus({ preventScroll: true });
+  }
+  function closeEditor() {
+    draft = null; $("editor").hidden = true; document.body.classList.remove("editing");
+    $("edPaste").value = ""; renderAll(); window.scrollTo(0, 0);
+  }
+  function edMsg(html, isErr) {
+    const m = $("edMsg"); m.hidden = !html; m.innerHTML = html ? "<div>" + html + "</div>" : ""; m.classList.toggle("err", !!isErr);
+    if (html) m.scrollIntoView({ block: "nearest" });
+  }
+  function renderEditor() {
+    const rows = draft.rows;
+    let h = '<div class="ed-row head" aria-hidden="true"><span>Gedrag</span><span>Afkorting</span><span>Categorie</span><span>Uitleg (optioneel)</span><span></span></div>';
+    rows.forEach((r, i) => {
+      const n = i + 1;
+      h += '<div class="ed-row" data-i="' + i + '">' +
+        '<input type="text" data-f="name" class="ed-name" value="' + esc(r.name) + '" placeholder="Naam van het gedrag" aria-label="Gedrag ' + n + ': naam" maxlength="80">' +
+        '<input type="text" data-f="abbr" class="ed-abbr" value="' + esc(r.abbr) + '" placeholder="Afk." aria-label="Gedrag ' + n + ': afkorting" maxlength="8" autocapitalize="characters">' +
+        '<input type="text" data-f="cat" class="ed-cat" value="' + esc(r.cat) + '" placeholder="Categorie (optioneel)" aria-label="Gedrag ' + n + ': categorie" list="edCats" maxlength="40">' +
+        '<input type="text" data-f="uitleg" class="ed-uitleg" value="' + esc(r.uitleg) + '" placeholder="Uitleg (optioneel)" aria-label="Gedrag ' + n + ': uitleg">' +
+        '<div class="ed-act">' +
+          '<button class="del" type="button" data-act="up" aria-label="Gedrag ' + n + ' omhoog"' + (i === 0 ? " disabled" : "") + '>↑</button>' +
+          '<button class="del" type="button" data-act="down" aria-label="Gedrag ' + n + ' omlaag"' + (i === rows.length - 1 ? " disabled" : "") + '>↓</button>' +
+          '<button class="del" type="button" data-act="rm" aria-label="Gedrag ' + n + ' verwijderen">✕</button>' +
+        '</div></div>';
+    });
+    if (!rows.length) h += '<p class="empty">Nog geen gedragingen. Voeg er een toe, plak een lijst uit Excel of ga terug naar het voorbeeld.</p>';
+    $("edRows").innerHTML = h;
+    renderEdMeta();
+  }
+  function renderEdMeta() {
+    const n = draft.rows.filter(r => r.name.trim()).length;
+    $("edCount").textContent = "· " + n + (n === 1 ? " gedrag" : " gedragingen");
+    const cats = []; draft.rows.forEach(r => { const c = r.cat.trim(); if (c && !cats.includes(c)) cats.push(c); });
+    $("edCats").innerHTML = cats.map(c => '<option value="' + esc(c) + '">').join("");
+  }
+  $("edRows").addEventListener("input", ev => {
+    const inp = ev.target.closest("input[data-f]"); if (!inp || !draft) return;
+    const i = +inp.closest(".ed-row").getAttribute("data-i");
+    draft.rows[i][inp.getAttribute("data-f")] = inp.value; inp.removeAttribute("aria-invalid");
+    edDirty = true; renderEdMeta();
+  });
+  $("edRows").addEventListener("click", ev => {
+    const btn = ev.target.closest("[data-act]"); if (!btn || !draft) return;
+    const i = +btn.closest(".ed-row").getAttribute("data-i"), act = btn.getAttribute("data-act"), rows = draft.rows;
+    if (act === "rm") rows.splice(i, 1);
+    else if (act === "up" && i > 0) [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]];
+    else if (act === "down" && i < rows.length - 1) [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]];
+    else return;
+    edDirty = true; renderEditor();
+    // keep keyboard focus on the same button after re-rendering
+    const j = act === "up" ? i - 1 : act === "down" ? i + 1 : Math.min(i, rows.length - 1);
+    const next = document.querySelector('#edRows .ed-row[data-i="' + j + '"] [data-act="' + (act === "rm" ? "rm" : act) + '"]');
+    if (next && !next.disabled) next.focus(); else if (next) next.closest(".ed-row").querySelector("input").focus();
+  });
+  function addRow() {
+    const last = draft.rows[draft.rows.length - 1];
+    draft.rows.push({ name: "", abbr: "", cat: last ? last.cat : "", uitleg: "", src: null });
+    edDirty = true; renderEditor();
+    const inputs = document.querySelectorAll("#edRows .ed-name"); const inp = inputs[inputs.length - 1];
+    if (inp) { inp.scrollIntoView({ block: "center" }); inp.focus(); }
+  }
+
+  // Short code from a name: "Hoofd tegen hoofd" → "HTH", "Lopen" → "LO"; always unique
+  function makeAbbr(name, taken) {
+    const words = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+    if (!words.length) words.push("G");
+    const tries = [words.length > 1 ? words.map(w => w[0]).join("").slice(0, 3) : words[0].slice(0, 2), words[0].slice(0, 3), words[0].slice(0, 4)];
+    for (const t of tries) if (t && !taken.has(t.toLowerCase())) return t;
+    for (let k = 2; ; k++) { const t = tries[0] + k; if (!taken.has(t.toLowerCase())) return t; }
+  }
+
+  function saveEditor() {
+    const errs = [], bad = [];
+    const rows = [];
+    draft.rows.forEach((r, k) => {
+      const o = { name: r.name.trim(), abbr: r.abbr.trim(), cat: r.cat.trim(), uitleg: r.uitleg.trim(), src: r.src, k };
+      if (!o.name && !o.abbr && !o.cat && !o.uitleg) return;            // empty row: ignore
+      if (!o.name) { errs.push("Regel " + (k + 1) + " heeft geen naam."); bad.push([k, "name"]); }
+      rows.push(o);
+    });
+    if (!rows.length) errs.push("Voeg minstens één gedrag toe.");
+    if (rows.length > MAX_BEH) errs.push("Maximaal " + MAX_BEH + " gedragingen, anders passen de knoppen niet op het scherm. Je hebt er nu " + rows.length + ".");
+    const seenName = new Map(), seenAbbr = new Map();
+    rows.forEach(o => {
+      const n = o.name.toLowerCase();
+      if (n && seenName.has(n)) { errs.push("“" + o.name + "” staat er twee keer in."); bad.push([o.k, "name"]); } else seenName.set(n, o.k);
+      const a = o.abbr.toLowerCase();
+      if (a && seenAbbr.has(a)) { errs.push("De afkorting “" + o.abbr + "” wordt twee keer gebruikt."); bad.push([o.k, "abbr"]); } else if (a) seenAbbr.set(a, o.k);
+    });
+    if (errs.length) {
+      document.querySelectorAll("#edRows [aria-invalid]").forEach(x => x.removeAttribute("aria-invalid"));
+      bad.forEach(([k, f]) => { const x = document.querySelector('#edRows .ed-row[data-i="' + k + '"] [data-f="' + f + '"]'); if (x) x.setAttribute("aria-invalid", "true"); });
+      edMsg("<b>Nog niet opgeslagen.</b><ul>" + [...new Set(errs)].slice(0, 6).map(e => "<li>" + esc(e) + "</li>").join("") + "</ul>", true);
+      return;
+    }
+    const taken = new Set(rows.map(o => o.abbr.toLowerCase()).filter(Boolean));
+    rows.forEach(o => { if (!o.abbr) { o.abbr = makeAbbr(o.name, taken); taken.add(o.abbr.toLowerCase()); } });
+
+    // Category order: keep the order the ethogram had, new categories follow in list order
+    const cats = draft.cats.filter(c => rows.some(o => o.cat === c));
+    rows.forEach(o => { if (!cats.includes(o.cat)) cats.push(o.cat); });
+    const newEtho = { cats, items: rows.map(o => ({ name: o.name, abbr: o.abbr, cat: o.cat, uitleg: o.uitleg })) };
+
+    userEtho = newEtho; saveUserEtho(newEtho);
+    let kept = 0;
+    if (!hasData(state)) {
+      if (state.sample) state = blank(); else state.etho = cloneEtho(newEtho);
+    } else {
+      // The current session already has data: link its logged events to the new list
+      const old = state.etho.items, map = new Map(), usedNew = new Set();
+      rows.forEach((o, ni) => { if (o.src != null && o.src < old.length && !map.has(o.src)) { map.set(o.src, ni); usedNew.add(ni); } });
+      rows.forEach((o, ni) => {           // imported/re-typed rows: match by name
+        if (usedNew.has(ni)) return;
+        const oi = old.findIndex((b, k) => !map.has(k) && b.name.toLowerCase() === o.name.toLowerCase());
+        if (oi >= 0) { map.set(oi, ni); usedNew.add(ni); }
+      });
+      const its = cloneEtho(newEtho).items;
+      // Deleted behaviours that were already logged stay in this session (hidden), so no data is lost
+      [...new Set(state.events.map(e => e.b))].sort((a, b) => a - b).forEach(oi => {
+        if (!map.has(oi)) { its.push({ ...old[oi], hidden: true }); map.set(oi, its.length - 1); kept++; }
+      });
+      state.events.forEach(e => { e.b = map.get(e.b); });
+      state.etho = { cats: cats.slice(), items: its };
+    }
+    save(); closeEditor();
+    toast(kept ? "Opgeslagen. Al gelogde gedragingen die je verwijderde blijven in deze sessie staan." : "Ethogram opgeslagen");
+  }
+  function cancelEditor() { if (edDirty) { $("edDiscard").hidden = false; $("edDiscardYes").focus(); } else closeEditor(); }
+
+  // ---------- import: pasted Excel cells, .csv or .xlsx ----------
+  // Split text into rows/cells. Handles quotes ("a;b"), line breaks inside quotes, and Excel's \r\n.
+  function parseDelimited(text) {
+    text = text.replace(/^﻿/, "");
+    const first = text.split(/\r?\n/).find(l => l.trim()) || "";
+    const strip = first.replace(/"[^"]*"/g, "");
+    const delim = ["\t", ";", ","].map(d => [d, strip.split(d).length - 1]).sort((a, b) => b[1] - a[1])[0];
+    const d = delim[1] > 0 ? delim[0] : "\t";
+    const rows = []; let row = [], f = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+      else if (ch === '"' && f === "") q = true;
+      else if (ch === d) { row.push(f); f = ""; }
+      else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+      else f += ch;
+    }
+    if (f !== "" || row.length) { row.push(f); rows.push(row); }
+    return rows;
+  }
+  // Turn a table (array of rows) into editor rows. A header row (Gedrag/Afkorting/Categorie/Uitleg) is
+  // recognised in any order; without one the columns are read as Gedrag, Afkorting, Categorie, Uitleg.
+  function tableToRows(table) {
+    table = table.map(r => r.map(c => String(c == null ? "" : c).replace(/\s+/g, " ").trim())).filter(r => r.some(Boolean));
+    if (!table.length) return [];
+    const tests = {
+      cat: /^(categorie|category|categories|type|type gedrag|groep|group|klasse|class)/,
+      abbr: /^(afk|afkorting|code|abbr|abbreviation|kort|short)/,
+      uitleg: /^(uitleg|beschrijving|omschrijving|definitie|description|definition|toelichting)/,
+      name: /^(gedrag|gedragingen|naam|name|behaviou?r|behaviou?rs)$/
+    };
+    const col = {}; let hits = 0;
+    table[0].forEach((h, ci) => {
+      const t = h.toLowerCase();
+      for (const f of ["cat", "abbr", "uitleg", "name"]) if (col[f] == null && tests[f].test(t)) { col[f] = ci; hits++; break; }
+    });
+    let body = table;
+    if (col.name != null || hits >= 2) {
+      body = table.slice(1);
+      if (col.name == null) col.name = [0, 1, 2, 3].find(ci => !Object.values(col).includes(ci));
+    } else { col.name = 0; col.abbr = 1; col.cat = 2; col.uitleg = 3; }
+    return body.map(r => {
+      const o = { src: null };
+      FIELDS.forEach(f => { o[f] = col[f] != null ? (r[col[f]] || "") : ""; });
+      o.name = o.name.slice(0, 80); o.abbr = o.abbr.slice(0, 8); o.cat = o.cat.slice(0, 40);
+      return o;
+    }).filter(o => o.name || o.abbr);
+  }
+  function useImported(rows, source) {
+    if (!rows.length) { edMsg("<b>Geen gedragingen gevonden" + (source ? " in " + esc(source) : "") + ".</b> Kijk naar het voorbeeld: één gedrag per rij, met de naam in de kolom Gedrag.", true); return; }
+    const taken = new Set(rows.map(o => o.abbr.toLowerCase()).filter(Boolean));
+    rows.forEach(o => { if (!o.abbr) { o.abbr = makeAbbr(o.name, taken); taken.add(o.abbr.toLowerCase()); } });
+    draft.rows = rows; draft.cats = []; edDirty = true; renderEditor();
+    edMsg("<b>" + rows.length + (rows.length === 1 ? " gedrag" : " gedragingen") + " ingelezen" + (source ? " uit " + esc(source) : "") + ".</b> Controleer de lijst en druk op <b>Opslaan</b>." +
+      (rows.length > MAX_BEH ? " Let op: het maximum is " + MAX_BEH + "." : ""), rows.length > MAX_BEH);
+  }
+  function importPasted() {
+    const text = $("edPaste").value;
+    if (!text.trim()) { edMsg("<b>Het plakvak is leeg.</b> Kopieer eerst de cellen in Excel en plak ze in het vak.", true); $("edPaste").focus(); return; }
+    useImported(tableToRows(parseDelimited(text)), "");
+    $("edPaste").value = "";
+  }
+  async function importFile(file) {
+    const name = file.name || "bestand";
+    try {
+      if (/\.xls$/i.test(name)) throw nlErr("Oude .xls-bestanden kan de app niet lezen. Sla het bestand in Excel op als .xlsx of .csv, of kopieer en plak de cellen.");
+      const buf = await file.arrayBuffer();
+      const u8 = new Uint8Array(buf);
+      let table;
+      if (u8[0] === 0x50 && u8[1] === 0x4b) table = await readXlsx(buf);            // "PK" = zip = .xlsx
+      else {
+        let text;
+        try { text = new TextDecoder("utf-8", { fatal: true }).decode(u8); }
+        catch (e) { text = new TextDecoder("windows-1252").decode(u8); }      // older Excel CSV
+        table = parseDelimited(text);
+      }
+      useImported(tableToRows(table), name);
+    } catch (e) {
+      edMsg("<b>" + esc(name) + " kon niet worden gelezen.</b> " + esc(e && e.nl ? e.message : "Probeer het als .csv op te slaan, of kopieer en plak de cellen."), true);
+    }
+  }
+  // Minimal .xlsx reader (no internet needed): unzip, then read the first worksheet's cells
+  async function readXlsx(buf) {
+    const u8 = new Uint8Array(buf), dv = new DataView(buf), dec = new TextDecoder();
+    let eocd = -1;
+    for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw nlErr("Dit is geen geldig Excel-bestand.");
+    const files = {}; let p = dv.getUint32(eocd + 16, true);
+    for (let k = 0, n = dv.getUint16(eocd + 10, true); k < n && dv.getUint32(p, true) === 0x02014b50; k++) {
+      const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+      files[dec.decode(u8.subarray(p + 46, p + 46 + nlen))] = { method: dv.getUint16(p + 10, true), size: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true) };
+      p += 46 + nlen + xlen + clen;
+    }
+    async function xml(path) {
+      const f = files[path]; if (!f) return null;
+      const start = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true);
+      const data = u8.subarray(start, start + f.size);
+      let text;
+      if (f.method === 0) text = dec.decode(data);
+      else if (f.method === 8) {
+        if (typeof DecompressionStream === "undefined") throw nlErr("Deze browser kan geen .xlsx lezen. Kopieer en plak de cellen, of sla op als .csv.");
+        text = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+      } else throw nlErr("Dit Excel-bestand gebruikt een onbekende indeling.");
+      return new DOMParser().parseFromString(text, "application/xml");
+    }
+    const all = (doc, tag) => Array.from(doc.getElementsByTagNameNS("*", tag));
+    // Find the first sheet via workbook.xml → its relationship target
+    let sheetPath = "xl/worksheets/sheet1.xml";
+    const wb = await xml("xl/workbook.xml"), rels = await xml("xl/_rels/workbook.xml.rels");
+    if (wb && rels) {
+      const s = all(wb, "sheet")[0];
+      const rid = s && (s.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id") || s.getAttribute("r:id"));
+      const rel = rid && all(rels, "Relationship").find(r => r.getAttribute("Id") === rid);
+      if (rel) { const t = rel.getAttribute("Target"); sheetPath = t.startsWith("/") ? t.slice(1) : "xl/" + t.replace(/^\.\//, ""); }
+    }
+    const sheet = await xml(sheetPath);
+    if (!sheet) throw nlErr("Geen werkblad gevonden in dit Excel-bestand.");
+    const ssDoc = await xml("xl/sharedStrings.xml");
+    const shared = ssDoc ? all(ssDoc, "si").map(si => all(si, "t").filter(t => t.parentNode.localName !== "rPh").map(t => t.textContent).join("")) : [];
+    const colIdx = ref => { const m = /^([A-Z]+)/.exec(ref || ""); if (!m) return -1; let n = 0; for (const ch of m[1]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+    const table = [];
+    all(sheet, "row").forEach(rowEl => {
+      const row = [];
+      all(rowEl, "c").forEach(c => {
+        let ci = colIdx(c.getAttribute("r")); if (ci < 0) ci = row.length;
+        const t = c.getAttribute("t"), v = all(c, "v")[0];
+        let val = "";
+        if (t === "s") val = shared[+(v && v.textContent)] || "";
+        else if (t === "inlineStr") val = all(c, "t").map(x => x.textContent).join("");
+        else if (t === "b") val = v && v.textContent === "1" ? "WAAR" : "ONWAAR";
+        else val = v ? v.textContent : "";
+        row[ci] = val;
+      });
+      for (let i = 0; i < row.length; i++) if (row[i] == null) row[i] = "";
+      table.push(row);
+    });
+    return table;
+  }
+  function ethoTSV(rows) {
+    const cell = v => String(v || "").replace(/[\t\r\n]+/g, " ");
+    return ["Gedrag\tAfkorting\tCategorie\tUitleg"].concat(rows.map(r => [r.name, r.abbr, r.cat, r.uitleg].map(cell).join("\t"))).join("\n");
+  }
+  async function copyEtho() {
+    const text = ethoTSV(draft.rows.filter(r => r.name.trim()));
+    try { await navigator.clipboard.writeText(text); toast("Gekopieerd. Plak het in Excel (Ctrl/Cmd+V)."); }
+    catch (e) { const box = $("edPaste"); box.value = text; box.focus(); box.select(); edMsg("Kopiëren lukte niet automatisch. De lijst staat in het plakvak: selecteer en kopieer hem daar."); }
+  }
+  function downloadExample() {
+    const csv = "﻿" + ethoTSV(DEFAULT_ETHO.items).split("\n").map(line => line.split("\t").map(f => /[;"]/.test(f) ? '"' + f.replace(/"/g, '""') + '"' : f).join(";")).join("\r\n");
+    downloadFile("voorbeeld-ethogram-cavia.csv", csv, "text/csv;charset=utf-8");
+  }
+  function restoreDefault() {
+    draft.rows = DEFAULT_ETHO.items.map(it => ({ ...it, src: null }));
+    draft.cats = DEFAULT_ETHO.cats.slice(); edDirty = true; renderEditor();
+    edMsg("<b>Het cavia-voorbeeld staat weer in de lijst.</b> Druk op <b>Opslaan</b> om het te gebruiken, of op Annuleren om je eigen ethogram te houden.");
+  }
+
+  $("editEthoBtn").addEventListener("click", openEditor);
+  $("edSave").addEventListener("click", saveEditor);
+  $("edCancel").addEventListener("click", cancelEditor);
+  $("edDiscardYes").addEventListener("click", closeEditor);
+  $("edDiscardNo").addEventListener("click", () => { $("edDiscard").hidden = true; });
+  $("edAdd").addEventListener("click", addRow);
+  $("edPasteBtn").addEventListener("click", importPasted);
+  $("edFileBtn").addEventListener("click", () => $("edFile").click());
+  $("edFile").addEventListener("change", ev => { const f = ev.target.files && ev.target.files[0]; if (f) importFile(f); ev.target.value = ""; });
+  $("edCopy").addEventListener("click", copyEtho);
+  $("edExample").addEventListener("click", downloadExample);
+  $("edDefault").addEventListener("click", restoreDefault);
 
   // ---------- events ----------
   $("iStart").addEventListener("click", () => state.running ? pause() : start());
@@ -675,10 +1197,11 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
   document.addEventListener("keydown", ev => {
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
     const tag = (ev.target.tagName || "").toLowerCase(); if (tag === "input" || tag === "textarea") return;
-    const k = KEYS.indexOf(ev.key.toLowerCase()); if (k >= 0 && k < ORDER.length) { ev.preventDefault(); logBehaviour(ORDER[k]); }
+    if (document.body.classList.contains("editing")) return;
+    const order = metaOf(state.etho).keyOrder;
+    const k = KEYS.indexOf(ev.key.toLowerCase()); if (k >= 0 && k < order.length) { ev.preventDefault(); logBehaviour(order[k]); }
   });
 
-  renderEtho();
   if (state.running) startTick();
   renderAll();
   saveLocal();
