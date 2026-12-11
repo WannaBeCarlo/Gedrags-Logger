@@ -1,10 +1,10 @@
-# Cavia Gedragslogger
+# Gedragslogger
 
 Een eenvoudige app om gedrag te loggen tijdens een observatie (continuous recording). Je drukt op een knop zodra je een gedrag ziet; de app noteert het tijdstip. Daarna zie je per minuut en per 10 seconden wat er gebeurd is, en kun je alles als Excel-bestand downloaden.
 
-De app bevat een ethogram voor cavia's, maar je kunt ook **je eigen ethogram** invoeren, bijvoorbeeld voor een ander dier.
+De app bevat een voorbeeld-ethogram voor cavia's, maar je kunt ook **je eigen ethogram** invoeren, bijvoorbeeld voor een ander dier.
 
-**Open de app:** <https://wannabecarlo.github.io/Cavia-Logger/>
+**Open de app:** <https://wannabecarlo.github.io/Gedrags-Logger/>
 
 - Gratis, zonder account en zonder reclame.
 - Alles wordt **alleen op je eigen apparaat** bewaard, niet online.
@@ -35,7 +35,7 @@ Samsung-telefoons en -tablets werken met Android, dus deze stappen gelden ook vo
 2. Druk op de knop **Installeer als app** bovenaan de pagina, of tik op het **menu ☰** rechtsonder.
 3. Kies **Pagina toevoegen aan** → **Startscherm**.
 
-Het icoon met de cavia staat nu tussen je andere apps.
+Het icoon van de Gedragslogger staat nu tussen je andere apps.
 
 ### iPhone en iPad (iOS)
 
@@ -74,7 +74,7 @@ De app staat daarna in het Startmenu, en je kunt hem vastmaken aan de taakbalk.
 
 ### Een observatie loggen
 
-1. Vul bovenaan bij **Sessie / cavia** een naam in, bijvoorbeeld *Cavia 1 · vóór voeren*.
+1. Vul bovenaan bij **Sessie / dier** een naam in, bijvoorbeeld *Cavia 1 · vóór voeren*.
 2. Druk op een gedragsknop zodra je het gedrag ziet. De timer start dan vanzelf. Je kunt ook eerst op **Start** drukken in de timer bovenaan.
 3. Elke knop telt mee; het getal op de knop is hoe vaak je dat gedrag hebt gelogd.
 4. Per ongeluk gedrukt? Tik op **↶** in de timer om het laatste item te wissen, of verwijder een regel in het **Logboek**.
@@ -130,7 +130,7 @@ Tip: houd het ethogram kort genoeg om op één scherm te passen. De knoppen word
 Maak af en toe een back-up, zeker voordat je de app verwijdert, je browsergegevens wist of een nieuwe telefoon neemt.
 
 1. Ga naar **Back-up** onderaan de app.
-2. Druk op **Back-up opslaan**. Je krijgt een bestand, bijvoorbeeld `cavia-backup-2026-12-11.json`.
+2. Druk op **Back-up opslaan**. Je krijgt een bestand, bijvoorbeeld `gedragslogger-backup-2026-12-11.json`. (Oudere back-ups heten `cavia-backup-…`; die kun je ook gewoon terugzetten.)
 3. Bewaar dat bestand ergens veilig, bijvoorbeeld in je cloud of mail het naar jezelf.
 
 Terugzetten (ook op een ander apparaat): open de app, ga naar **Back-up** en druk op **Back-up terugzetten**. Kies het bestand; je sessies komen onder **Eerdere sessies** te staan.
@@ -143,6 +143,9 @@ Terugzetten (ook op een ander apparaat): open de app, ga naar **Back-up** en dru
 
 **Hoe krijg ik een nieuwe versie?**
 Dat gaat vanzelf. Sluit de app helemaal af en open hem opnieuw terwijl je internet hebt.
+
+**Mijn geïnstalleerde app opent niet meer.**
+De app heette eerst *Cavia Gedragslogger* en had een ander adres. Heb je hem toen geïnstalleerd? Verwijder het oude icoon en installeer de app opnieuw via de link bovenaan. Op Android en Windows blijven je sessies en je eigen ethogram bewaard. Op iPhone/iPad begint de nieuwe app leeg.
 
 **Ik zie de knop "Installeer als app" niet.**
 Dan is de app al geïnstalleerd, of je browser toont die knop niet (zoals Safari op iPhone). Gebruik dan de stappen hierboven voor jouw apparaat.

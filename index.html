@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Cavia Gedragslogger</title>
-<meta name="description" content="Gedragslogger voor cavia-observaties. Alle gegevens blijven op dit apparaat.">
+<title>Gedragslogger</title>
+<meta name="description" content="Gedragslogger voor gedragsobservaties. Alle gegevens blijven op dit apparaat.">
 <meta name="theme-color" content="#2f6b3f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Cavia Logger">
+<meta name="apple-mobile-web-app-title" content="Gedragslogger">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 /* VOICE: calm field tool. IDEA: a clicker-counter on a clipboard. PICTURE: the button grid itself.
@@ -243,7 +243,7 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
 <div class="wrap">
   <header class="top">
     <div>
-      <h1>Cavia Gedragslogger</h1>
+      <h1>Gedragslogger</h1>
       <p class="sub">Continuous recording · <span id="subEtho">ethogram cavia’s</span> · druk op een gedrag zodra je het ziet</p>
     </div>
     <button class="btn primary" id="installBtn" type="button" hidden>Installeer als app</button>
@@ -256,7 +256,7 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
 
   <section class="session" id="session" aria-label="Sessie">
     <div class="field" style="flex: 1 1 180px; max-width: 280px;">
-      <label for="sessionName">Sessie / cavia</label>
+      <label for="sessionName">Sessie / dier</label>
       <input type="text" id="sessionName" placeholder="bv. Cavia 1 · vóór voeren">
     </div>
     <span class="sync" id="sync">Opgeslagen op dit apparaat</span>
@@ -407,6 +407,7 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
 
 <script>
 {
+  // Storage names keep the old "cavia" name on purpose: renaming them would hide everyone's saved sessions
   const KEY = "cavia-logger-v2";
   const ARCH_KEY = "cavia-logger-archive-v1";
   const ETHO_KEY = "cavia-logger-ethogram-v1";   // the person's own ethogram (absent = cavia example)
@@ -562,8 +563,9 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
   }
   function today() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function exportBackup() {
+    // "app" is an internal ID: it stays "cavia-gedragslogger" so older back-ups keep working
     const data = { app: "cavia-gedragslogger", version: 1, exported: Date.now(), current: state, archive };
-    downloadFile("cavia-backup-" + today() + ".json", JSON.stringify(data), "application/json");
+    downloadFile("gedragslogger-backup-" + today() + ".json", JSON.stringify(data), "application/json");
     toast("Back-up opgeslagen");
   }
   function importBackup(file) {
@@ -1184,7 +1186,7 @@ tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
     const name = (s.name || "sessie").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "sessie";
     const d = new Date(s.created || Date.now());
     const date = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-    downloadFile("cavia-" + name + "-" + date + ".csv", buildCSV(s), "text/csv;charset=utf-8");
+    downloadFile("gedragslogger-" + name + "-" + date + ".csv", buildCSV(s), "text/csv;charset=utf-8");
     toast("Excel-bestand opgeslagen");
   }
   $("csvBtn").addEventListener("click", () => downloadCSV(state));

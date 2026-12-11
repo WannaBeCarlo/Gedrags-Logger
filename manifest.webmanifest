@@ -1,7 +1,7 @@
 {
-  "name": "Cavia Gedragslogger",
-  "short_name": "Cavia Logger",
-  "description": "Gedragslogger voor cavia-observaties. Alle gegevens blijven op dit apparaat.",
+  "name": "Gedragslogger",
+  "short_name": "Gedragslogger",
+  "description": "Gedragslogger voor gedragsobservaties. Alle gegevens blijven op dit apparaat.",
   "lang": "nl",
   "start_url": "./",
   "scope": "./",
